@@ -371,15 +371,23 @@ function memoHtml(c){
 }
 function memoEditHtml(c){
   if(S.editNote!==c.id)return '';
-  return '<div class="memo"><textarea data-mta maxlength="500" rows="3" placeholder="메모 (최대 500자)">'+esc(c.note)+'</textarea><div class="row" style="margin-top:6px"><button class="small primary" data-msave style="flex:none">저장</button><button class="small ghost" data-mcancel>취소</button></div></div>';
+  return '<div class="memo memobox"><textarea data-mta maxlength="500" rows="3" placeholder="메모 (바깥을 누르면 저장돼요)">'+esc(c.note)+'</textarea></div>';
 }
 function rerender(id){if(S.view==='list')refreshItem(id);else if(S.view==='card'&&S.cur&&S.cur.id===id)renderCard()}
 function bindMemo(root,c){
   var ed=root.querySelector('[data-medit]');if(ed)ed.onclick=function(){S.editNote=c.id;rerender(c.id);var t=document.querySelector('[data-mta]');if(t){t.focus();t.setSelectionRange(t.value.length,t.value.length)}};
   var t=root.querySelector('[data-mta]');
   if(t){
-    root.querySelector('[data-mcancel]').onclick=function(){S.editNote=null;rerender(c.id)};
-    root.querySelector('[data-msave]').onclick=function(){var v=t.value.trim();S.editNote=null;saveNote(c,v)};
+    var box=root.querySelector('.memobox');
+    var leave=function(e){
+      if(S.editNote!==c.id||!document.body.contains(box)){document.removeEventListener('click',leave,true);return}
+      if(box.contains(e.target))return;
+      e.preventDefault();e.stopPropagation();           /* first outside tap only saves/closes */
+      document.removeEventListener('click',leave,true);
+      var v=t.value.trim();S.editNote=null;
+      if(v===String(c.note||'').trim())rerender(c.id);else saveNote(c,v);
+    };
+    document.addEventListener('click',leave,true);
   }
   var tx=root.querySelector('[data-mtxt]'),mb=root.querySelector('[data-more]');
   if(tx&&mb){
