@@ -374,6 +374,14 @@ function gptPrompt(c,kind){
     :'이 표현의 비슷한 표현(동의어·유의어)을 비교해 줘. 한국어로, 간결하게. 아래 순서로 써줘.\n1) 왜 이 단어인가: 이 표현의 어원이나 핵심 이미지를 한두 줄로 알려줘(외우는 근거가 되게).\n2) 비슷한 표현 비교: 각각 어떤 상황과 느낌에서 쓰는지 뉘앙스 차이를 설명해 줘. 표현마다 한 줄 예문도 붙여줘.\n3) 마지막 줄은 반드시 "💡 팁: "으로 시작해. 팁은 위 내용 중 딱 하나, 가장 기억해 둘 만한 것(예: 어원 이미지 하나, 또는 가장 헷갈리는 두 표현의 차이 하나)만 한 문장으로 써줘. 표현들을 전부 다시 나열하거나 요약하면 안 돼.';
   return head+q;
 }
+function memoFromAnswer(text,kind){
+  var t=String(text||'').replace(/```[\s\S]*?```/g,'').replace(/\*\*(.+?)\*\*/g,'$1').replace(/^#+\s*/gm,'').replace(/\n{3,}/g,'\n\n').trim();
+  if(kind!=='nuance')return t;
+  var lines=t.split('\n'),i=-1;
+  for(var k=lines.length-1;k>=0;k--){if(/💡|^\s*팁\s*[:：]/.test(lines[k])){i=k;break}}
+  if(i<0)return '';
+  return lines.slice(i).join('\n').trim();
+}
 function ansBody(t){
   var parts=String(t||'').split('```'),out='',first=null;
   parts.forEach(function(seg,i){
@@ -388,7 +396,7 @@ function ansHtml(c){
   if(a.state==='loading')return h+'<span class="sub">'+(a.kind==='nuance'?'뉘앙스·어원':'비슷한 표현')+' 물어보는 중…</span></div>';
   if(a.state==='err')return h+'<span style="color:var(--wrong)">'+esc(a.text)+'</span><div class="ah"><button class="small ghost" data-aclose>닫기</button></div></div>';
   var b=ansBody(a.text),pr=b.code?parseExamples(b.code):{pairs:[]};
-  return h+b.html+'<div class="ah">'+(pr.pairs.length?'<button class="small primary" data-asave style="flex:none">＋ 예문 '+pr.pairs.length+'개 저장</button>':'')+'<button class="small ghost" data-aclose>닫기</button></div></div>';
+  return h+b.html+'<div class="ah">'+(a.noted?'<button class="small ghost" disabled>✓ 메모 저장됨</button>':'<button class="small" data-anote>📝 메모 저장</button>')+(pr.pairs.length?'<button class="small primary" data-asave style="flex:none">＋ 예문 '+pr.pairs.length+'개 저장</button>':'')+'<button class="small ghost" data-aclose>닫기</button></div></div>';
 }
 function bindGpt(root,c){
   [].forEach.call(root.querySelectorAll('[data-q]'),function(b){b.onclick=function(){
@@ -400,6 +408,15 @@ function bindGpt(root,c){
       rerender(id);
     }).catch(function(){if(S.ask&&S.ask.id===id){S.ask={id:id,kind:kind,state:'err',text:'연결을 확인해 주세요'};rerender(id)}});
   }});
+  var an=root.querySelector('[data-anote]');
+  if(an)an.onclick=function(){
+    var a=S.ask;if(!a||a.id!==c.id||a.state!=='done')return;
+    var add=memoFromAnswer(a.text,a.kind);
+    if(!add){toast('메모로 저장할 내용을 찾지 못했어요');return}
+    var old=String(c.note||'').trim(),nt=old?old+'\n\n'+add:add;
+    if(nt.length>1500){toast('메모가 1500자를 넘어요. 기존 메모를 줄여 주세요');return}
+    a.noted=true;saveNote(c,nt);
+  };
   var cl=root.querySelector('[data-aclose]');if(cl)cl.onclick=function(){S.ask=null;rerender(c.id)};
   var sv=root.querySelector('[data-asave]');
   if(sv)sv.onclick=function(){
@@ -414,7 +431,7 @@ function memoHtml(c){
 }
 function memoEditHtml(c){
   if(S.editNote!==c.id)return '';
-  return '<div class="memo memobox"><textarea data-mta maxlength="500" rows="3" placeholder="메모 (바깥을 누르면 저장돼요)">'+esc(c.note)+'</textarea></div>';
+  return '<div class="memo memobox"><textarea data-mta maxlength="1500" rows="3" placeholder="메모 (바깥을 누르면 저장돼요)">'+esc(c.note)+'</textarea></div>';
 }
 function rerender(id){if(S.view==='list')refreshItem(id);else if(S.view==='card'&&S.cur&&S.cur.id===id)renderCard()}
 function bindMemo(root,c){
