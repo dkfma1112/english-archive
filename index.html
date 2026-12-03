@@ -259,7 +259,8 @@ function showStart(){if(typeof warmUp==="function"&&S.settings)warmUp();
   S.cur=null;S.view='start';$('bar').style.width='0';$('btnUndo').classList.add('hidden');$('btnList').classList.add('hidden');
   var t=S.settings.daily_target||30,r=S.settings.new_item_ratio_percent;if(r===undefined)r=20;
   var srcs=(S.settings._sources||[]),pre=loadPresets();
-  $('main').innerHTML='<div class="card">'
+  $('main').innerHTML='<div class="card" id="qaCard"><div><label for="qaIn" style="display:block;font-weight:600">＋ 단어 추가</label><div class="row" style="margin-top:6px"><input id="qaIn" type="text" maxlength="300" placeholder="단어·뜻·문장 아무거나 (예: 할머니)" style="flex:1;min-width:0"><button id="qaGo" class="primary" style="flex:0 0 auto">추가</button></div></div><div id="qaOut"></div></div>'
+    +'<div class="card" style="margin-top:14px">'
     +'<div class="meaning">오늘의 복습</div>'
     +'<p class="sub">밀린 복습이 많아도 오늘 목표만큼만 골라서 보여줘요.</p>'
     +'<div class="field nf"><label for="tgt">하루 목표</label><input id="tgt_s" class="sl" type="range" min="5" max="100" step="5" value="'+t+'" aria-label="하루 목표 조절"><input id="tgt" class="nb" type="number" inputmode="numeric" min="5" max="100" step="5" value="'+t+'"><span class="un">개</span></div>'
@@ -291,6 +292,19 @@ function showStart(){if(typeof warmUp==="function"&&S.settings)warmUp();
   $('go').onclick=function(){start(false)};
   $('list').onclick=function(){start(false,'list')};
   $('fresh').onclick=function(){start(true)};
+  (function(){var inp=$('qaIn'),go=$('qaGo'),out=$('qaOut'),busy=false;
+    function run(){var v=inp.value.trim();if(!v||busy)return;busy=true;go.disabled=true;out.innerHTML='<p class="sub">정리하는 중…</p>';
+      api('quickAdd',v).then(function(r){busy=false;go.disabled=false;
+        if(!r||!r.ok){out.innerHTML='<p class="sub">'+esc(r&&r.error==='nokey'?'Gemini 키가 설정되지 않았어요':(r&&r.error)||'실패했어요')+'</p>';return}
+        inp.value='';
+        out.innerHTML='<div style="margin-top:10px"><b>'+esc(r.text)+'</b>'+(r.dup?' <span class="sub">(이미 있는 표현)</span>':'')+'<div>'+esc(r.meaning)+'</div>'
+          +(r.example?'<p class="sub" style="margin:6px 0 0">'+esc(r.example.en)+'<br>'+esc(r.example.ko)+'</p>':'')
+          +'<p class="sub" style="margin:6px 0 0">출처: 당근띠</p>'
+          +(r.dup?'':'<div class="row"><button id="qaUndo" class="small ghost">취소</button></div>')+'</div>';
+        var u=$('qaUndo');if(u)u.onclick=function(){u.disabled=true;api('removeExpression',r.id).then(function(){out.innerHTML='<p class="sub">취소했어요</p>'}).catch(function(){u.disabled=false})};
+      }).catch(function(e){busy=false;go.disabled=false;out.innerHTML='<p class="sub">'+esc(e&&e.message||e)+'</p>'});}
+    go.onclick=run;inp.onkeydown=function(e){if(e.key==='Enter')run()};
+    if(location.hash==='#add')inp.focus();})();
   $('rlist').onclick=function(){startRecent('list')};
   $('rgo').onclick=function(){startRecent()};
   $('rfill').onclick=function(){fillMissing($('rfill'))};
