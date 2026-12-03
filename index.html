@@ -40,6 +40,7 @@
   .ex{margin:14px 0 0;padding:12px 14px;border-left:4px solid var(--d3);background:#f9fbf6;border-radius:0 10px 10px 0}
   .ex .en{font-size:1.05rem}
   .ex .ko{color:var(--muted);font-size:.95rem}
+  .ex .chev{float:right;opacity:.45;font-size:.85rem;margin-left:8px}
   .ctx{margin:14px 0 0;padding:12px 14px;border:1px dashed var(--line);border-radius:10px;background:#fff}
   .ctx .src{font-size:.8rem;color:var(--muted);margin-bottom:2px}
   .note{margin-top:12px;font-size:.92rem;color:var(--muted);white-space:pre-wrap}
@@ -412,23 +413,27 @@ function exHtml(c){
   if(S.addEx!==c.id)return '';
   return '<div class="memo exbox"><textarea data-eta rows="6" placeholder="GPT가 준 예문을 그대로 붙여넣으세요.&#10;영어 한 줄, 바로 다음 줄에 한국어 번역"></textarea><div class="expv" data-epv></div><div class="sub" style="margin-top:6px">입력 후 바깥을 누르면 저장돼요 (비우고 누르면 취소)</div></div>';
 }
-function moreBtn(c){if(!c.example)return '';var n=(c.others||[]).length;return ' <button class="small ghost" data-exmore aria-label="다른 예문 보기·삭제">'+(S.moreEx===c.id?'접기':(n?'＋'+n:'⋯'))+'</button>'}
+function chev(c){return c.example?'<span class="chev" aria-hidden="true">'+(S.moreEx===c.id?'⌃':'⌄')+'</span>':''}
+function exOpen(c){return c.example?' data-exmore role="button" aria-label="다른 예문 보기·삭제" style="cursor:pointer"':''}
 function delBtn(x){return ' <button class="small ghost" data-exdel="'+esc(x.id)+'" aria-label="이 예문 삭제" title="이 예문 삭제">🗑</button>'}
+function mainDel(c){return S.moreEx===c.id&&c.example?delBtn(c.example):''}
 function moreList(c){
   if(S.moreEx!==c.id)return '';
-  var h=(c.example?'<div class="ex" style="margin-top:8px"><span class="sub">지금 예문</span>'+delBtn(c.example)+'</div>':'');
-  return h+(c.others||[]).map(function(o){return '<div class="ex" style="margin-top:8px"><div class="en">'+esc(o.en)+delBtn(o)+'</div>'+(o.ko?'<div class="ko">'+esc(o.ko)+'</div>':'')+'</div>'}).join('');
+  return (c.others||[]).map(function(o){return '<div class="ex" style="margin-top:8px"><div class="en">'+esc(o.en)+delBtn(o)+'</div>'+(o.ko?'<div class="ko">'+esc(o.ko)+'</div>':'')+'</div>'}).join('');
 }
 function bindMore(root,c){
-  var b=root.querySelector('[data-exmore]');if(b)b.onclick=function(){S.moreEx=S.moreEx===c.id?null:c.id;rerender(c.id)};
-  [].forEach.call(root.querySelectorAll('[data-exdel]'),function(d){d.onclick=function(){
+  [].forEach.call(root.querySelectorAll('[data-exmore]'),function(b){b.onclick=function(e){
+    if(e.target.closest&&e.target.closest('button'))return;
+    S.moreEx=S.moreEx===c.id?null:c.id;rerender(c.id)}});
+  [].forEach.call(root.querySelectorAll('[data-exdel]'),function(d){d.onclick=function(e){
+    e.stopPropagation();
     var xid=d.dataset.exdel;d.disabled=true;
     api('deleteExample',c.id,xid).then(function(r){
       if(!(r&&r.ok)){d.disabled=false;toast('삭제하지 못했어요'+(r&&r.error?': '+r.error:''));return}
       applyCard(c.id,function(x){
         if(x.example&&x.example.id===xid){x.example=(x.others||[]).shift()||null}
         else x.others=(x.others||[]).filter(function(o){return o.id!==xid});
-        if(!x.example&&!(x.others||[]).length&&S.moreEx===x.id)S.moreEx=null;
+        if(!x.example)S.moreEx=null;
       });
       rerender(c.id);toast('예문을 삭제했어요');
     }).catch(function(){d.disabled=false;toast('연결을 확인해 주세요')});
@@ -496,7 +501,7 @@ function itemInner(c,i){
     +'<div><span class="expr'+(c.difficulty>0?' d'+c.difficulty:'')+'" style="font-size:1.3rem">'+esc(c.text)+'</span> <button class="small ghost" data-say="'+i+'" aria-label="발음 듣기">🔊</button></div>'
     +'<div style="margin-top:2px">'+(c.meaning?esc(c.meaning):'<span class="sub">(뜻이 비어 있어요)</span>')+'</div>'
     +(c.usage?'<div class="sub">'+esc(c.usage)+'</div>':'')
-    +(ex&&ex.en?'<div class="ex" style="margin-top:8px"><div class="en">'+esc(ex.en)+(ex.ko?'':moreBtn(c))+'</div>'+(ex.ko?'<div class="ko">'+esc(ex.ko)+moreBtn(c)+'</div>':'')+'</div>'+moreList(c):'')
+    +(ex&&ex.en?'<div class="ex" style="margin-top:8px"'+exOpen(c)+'><div class="en">'+esc(ex.en)+mainDel(c)+(ex.ko?'':chev(c))+'</div>'+(ex.ko?'<div class="ko">'+esc(ex.ko)+chev(c)+'</div>':'')+'</div>'+moreList(c):'')
     +(ctx?'<div class="ctx"><div class="src">원본 대사'+(ctx.source?' · '+esc(ctx.source):'')+'</div>'+esc(ctx.context)+'</div>':'')
     +memoHtml(c)+actsRow(c)+memoEditHtml(c)+exHtml(c)
     +gptBox(c,'<button class="small ghost" data-hold="'+i+'" style="margin-left:auto">'+(c.held?'보류 해제':'보류')+'</button>');
@@ -607,12 +612,12 @@ function renderCard(){
   var html='<div class="card"><div class="tags">'+(c.isNew&&!S.seen[c.id]?'<span class="tag">새 표현</span>':'')+(c.retried?'<span class="tag">다시 보기</span>':'')+srcLbl(c)+dots(c)+'</div>';
   html+='<div class="meaning">'+(c.meaning?esc(c.meaning):'<span class="sub">(뜻이 비어 있어요)</span>')+'</div>';
   if(c.usage)html+='<div class="sub">'+esc(c.usage)+'</div>';
-  if(ex&&ex.ko)html+='<div class="ex"><div class="ko">'+esc(ex.ko)+(S.revealed?moreBtn(c):'')+'</div></div>';
+  if(ex&&ex.ko)html+='<div class="ex"'+(S.revealed?exOpen(c):'')+'><div class="ko">'+esc(ex.ko)+(S.revealed?chev(c):'')+'</div></div>';
   if(S.hintUsed&&!S.revealed)html+='<div class="hint">'+esc(hint(c.text))+'</div>';
   if(S.revealed){
     html+='<hr style="border:none;border-top:1px solid var(--line);margin:16px 0">';
     html+='<div><span class="expr'+(c.difficulty>0?' d'+c.difficulty:'')+'">'+esc(c.text)+'</span> <button class="small ghost" id="spk" title="발음 듣기 (P)">🔊</button></div>';
-    if(ex&&ex.en)html+='<div class="ex"><div class="en">'+esc(ex.en)+' <button class="small ghost" id="spk2">🔊</button>'+(ex.ko?'':moreBtn(c))+'</div></div>'+moreList(c);
+    if(ex&&ex.en)html+='<div class="ex"'+exOpen(c)+'><div class="en">'+esc(ex.en)+' <button class="small ghost" id="spk2">🔊</button>'+mainDel(c)+(ex.ko?'':chev(c))+'</div></div>'+moreList(c);
     c.occurrences.filter(function(o){return o.context}).forEach(function(o){
       html+='<div class="ctx"><div class="src">원본 대사'+(o.source?' · '+esc(o.source):'')+'</div>'+esc(o.context)+'</div>';
     });
