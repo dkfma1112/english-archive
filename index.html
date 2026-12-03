@@ -475,7 +475,7 @@ function itemInner(c,i){
     +'<div><span class="expr'+(c.difficulty>0?' d'+c.difficulty:'')+'" style="font-size:1.3rem">'+esc(c.text)+'</span> <button class="small ghost" data-say="'+i+'" aria-label="발음 듣기">🔊</button></div>'
     +'<div style="margin-top:2px">'+(c.meaning?esc(c.meaning):'<span class="sub">(뜻이 비어 있어요)</span>')+'</div>'
     +(c.usage?'<div class="sub">'+esc(c.usage)+'</div>':'')
-    +(ex&&ex.en?'<div class="ex" style="margin-top:8px"><div class="en">'+esc(ex.en)+moreBtn(c)+'</div>'+(ex.ko?'<div class="ko">'+esc(ex.ko)+'</div>':'')+'</div>'+moreList(c):'')
+    +(ex&&ex.en?'<div class="ex" style="margin-top:8px"><div class="en">'+esc(ex.en)+(ex.ko?'':moreBtn(c))+'</div>'+(ex.ko?'<div class="ko">'+esc(ex.ko)+moreBtn(c)+'</div>':'')+'</div>'+moreList(c):'')
     +(ctx?'<div class="ctx"><div class="src">원본 대사'+(ctx.source?' · '+esc(ctx.source):'')+'</div>'+esc(ctx.context)+'</div>':'')
     +memoHtml(c)+actsRow(c)+memoEditHtml(c)+exHtml(c)
     +gptBox(c,'<button class="small ghost" data-hold="'+i+'" style="margin-left:auto">'+(c.held?'보류 해제':'보류')+'</button>');
@@ -586,12 +586,12 @@ function renderCard(){
   var html='<div class="card"><div class="tags">'+(c.isNew&&!S.seen[c.id]?'<span class="tag">새 표현</span>':'')+(c.retried?'<span class="tag">다시 보기</span>':'')+srcLbl(c)+dots(c)+'</div>';
   html+='<div class="meaning">'+(c.meaning?esc(c.meaning):'<span class="sub">(뜻이 비어 있어요)</span>')+'</div>';
   if(c.usage)html+='<div class="sub">'+esc(c.usage)+'</div>';
-  if(ex&&ex.ko)html+='<div class="ex"><div class="ko">'+esc(ex.ko)+'</div></div>';
+  if(ex&&ex.ko)html+='<div class="ex"><div class="ko">'+esc(ex.ko)+(S.revealed?moreBtn(c):'')+'</div></div>';
   if(S.hintUsed&&!S.revealed)html+='<div class="hint">'+esc(hint(c.text))+'</div>';
   if(S.revealed){
     html+='<hr style="border:none;border-top:1px solid var(--line);margin:16px 0">';
     html+='<div><span class="expr'+(c.difficulty>0?' d'+c.difficulty:'')+'">'+esc(c.text)+'</span> <button class="small ghost" id="spk" title="발음 듣기 (P)">🔊</button></div>';
-    if(ex&&ex.en)html+='<div class="ex"><div class="en">'+esc(ex.en)+' <button class="small ghost" id="spk2">🔊</button>'+moreBtn(c)+'</div></div>'+moreList(c);
+    if(ex&&ex.en)html+='<div class="ex"><div class="en">'+esc(ex.en)+' <button class="small ghost" id="spk2">🔊</button>'+(ex.ko?'':moreBtn(c))+'</div></div>'+moreList(c);
     c.occurrences.filter(function(o){return o.context}).forEach(function(o){
       html+='<div class="ctx"><div class="src">원본 대사'+(o.source?' · '+esc(o.source):'')+'</div>'+esc(o.context)+'</div>';
     });
