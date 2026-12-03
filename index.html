@@ -703,11 +703,10 @@ function renderCard(){
     html+=memoHtml(c)+actsRow(c)+memoEditHtml(c)+exHtml(c);
   }
   if(!S.revealed){
-    html+='<div class="row one"><button id="btnHint" class="bulb" title="힌트 (H)" aria-label="힌트">💡</button><button class="j-wrong" data-pj="wrong">몰랐어<kbd>1</kbd></button><button class="j-unsure" data-pj="unsure">애매해<kbd>2</kbd></button><button class="j-ok" data-pj="correct">알았어<kbd>3</kbd></button><button id="btnShow" class="primary" style="flex:1.25">정답보기<kbd>Space</kbd></button></div>';
-    html+='<div class="row gpt" style="margin-top:10px;justify-content:space-between"><button class="small ghost" data-medit title="메모" aria-label="메모">메모</button><button class="small ghost" id="btnSkip">건너뛰기 <span style="opacity:.55;font-size:.7rem">S</span></button></div>'+memoEditHtml(c);
+    html+='<div class="row one"><button id="btnHint" class="bulb" title="힌트 (H)" aria-label="힌트">💡</button><button id="btnShow" class="primary" style="flex:1.6">정답보기<kbd>Space</kbd></button><button id="btnQuick" class="j-ok">바로알아<kbd>3</kbd></button><button id="btnSkip" class="ghost">건너뛰기<kbd>S</kbd></button></div>';
+    html+='<div class="row gpt" style="margin-top:10px"><button class="small ghost" data-medit title="메모" aria-label="메모">메모</button></div>'+memoEditHtml(c);
   }else{
-    html+='<div class="judge"><button class="j-wrong'+(S.preJ==='wrong'?' sel':'')+'" data-j="wrong">몰랐어<kbd>1</kbd></button><button class="j-unsure'+(S.preJ==='unsure'?' sel':'')+'" data-j="unsure">애매해<kbd>2</kbd></button><button class="j-ok" data-j="correct">알았어<kbd>3</kbd></button></div>';
-    if(S.preJ)html+='<p class="sub center">정답을 확인했어요. 고른 판정을 한 번 더 누르면 기록돼요 (바꿔도 돼요).</p>';
+    html+='<div class="judge"><button class="j-wrong" data-j="wrong">몰랐어<kbd>1</kbd></button><button class="j-unsure" data-j="unsure">애매해<kbd>2</kbd></button><button class="j-ok" data-j="correct">알았어<kbd>3</kbd></button></div>';
     if(S.hintUsed)html+='<p class="sub center">힌트를 썼어요. 알았어를 눌러도 일정은 애매해처럼 잡혀요.</p>';
   }
   html+=gptBox(c)+'</div>';
@@ -715,7 +714,6 @@ function renderCard(){
   bindGpt($('main'),c);bindDiff($('main'),c);bindMemo($('main'),c);bindExample($('main'),c);bindMore($('main'),c);
   if($('btnHint'))$('btnHint').onclick=useHint;
   if($('btnShow'))$('btnShow').onclick=reveal;
-  [].forEach.call(document.querySelectorAll('[data-pj]'),function(b){b.onclick=function(){preJudge(b.dataset.pj)}});
   if($('btnSkip'))$('btnSkip').onclick=skip;
   if($('btnQuick'))$('btnQuick').onclick=function(){judge('correct')};
   if($('spk'))$('spk').onclick=function(){speak(c.text)};
@@ -723,7 +721,6 @@ function renderCard(){
   [].forEach.call(document.querySelectorAll('.judge button'),function(b){b.onclick=function(){judge(b.dataset.j)}});
 }
 
-function preJudge(j){if(S.revealed||!S.cur)return;if(j==='correct'){judge('correct');return}S.preJ=j;reveal()}
 function useHint(){if(S.revealed)return;S.hintUsed=true;renderCard()}
 function reveal(){if(S.revealed)return;S.revealed=true;renderCard();speak(S.cur.text)}
 function skip(){if(S.revealed||!S.cur)return;S.queue.push(S.queue.shift());next()}
@@ -786,7 +783,6 @@ document.addEventListener('keydown',function(e){
     else if(k==='h'||k==='H')useHint();
     else if(k==='s'||k==='S')skip();
     else if(k==='3')judge('correct');
-    else if(k==='1')preJudge('wrong');else if(k==='2')preJudge('unsure');
   }else{
     if(k==='1')judge('wrong');else if(k==='2')judge('unsure');else if(k==='3')judge('correct');
     else if('qwer'.indexOf(k.toLowerCase())>=0&&k.length===1){var lv='qwer'.indexOf(k.toLowerCase());if(lv!==S.cur.difficulty){setDiff(S.cur,lv);toast('난이도 '+lv+' · '+LABELS[lv])}}
