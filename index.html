@@ -249,7 +249,7 @@ function setSeg(id,v){
 function bindSeg(id,cb){[].forEach.call($(id).querySelectorAll('button'),function(b){b.onclick=function(){if(b.disabled)return;setSeg(id,b.dataset.v);if(cb)cb()}})}
 function setCount(n){$('rcnt').value=n;$('rcv').textContent=n+'개';[].forEach.call(document.querySelectorAll('[data-cp]'),function(b){b.classList.toggle('on',Number(b.dataset.cp)===Number(n))})}
 
-function showStart(){
+function showStart(){if(typeof warmUp==="function"&&S.settings)warmUp();
   S.cur=null;S.view='start';$('bar').style.width='0';$('btnUndo').classList.add('hidden');$('btnList').classList.add('hidden');
   var t=S.settings.daily_target||30,r=S.settings.new_item_ratio_percent;if(r===undefined)r=20;
   var srcs=(S.settings._sources||[]),pre=loadPresets();
@@ -514,9 +514,30 @@ function loadStats(){
     var wk=r.weekN?Math.round(r.weekOk/r.weekN*100)+'% ('+r.weekOk+'/'+r.weekN+')':'아직 기록 없음';
     var ms=r.missed.length?r.missed.map(function(m){return '<div style="display:flex;gap:8px;justify-content:space-between;margin-top:4px"><span><b>'+esc(m.text)+'</b>'+(m.meaning?' <span class="sub">'+esc(m.meaning)+'</span>':'')+'</span><span class="sub" style="white-space:nowrap">'+m.wrong+'/'+m.reviews+'회</span></div>'}).join(''):'<div class="sub">아직 없어요</div>';
     box.innerHTML='<div style="display:flex;gap:6px;flex-wrap:wrap">'+cell(r.total,'전체 표현')+cell(r.reviewed,'복습해 본 것')+cell(r.longTerm,'거의 외움')+cell(r.withEx,'예문 있음')+'</div>'
-      +'<div style="margin-top:12px"><b>최근 4주 복습</b><div style="display:flex;gap:2px;height:60px;margin-top:6px">'+bars+'</div><div class="sub" style="margin-top:4px">이번 주 알았어 비율: '+wk+'</div></div>'
+      +'<div style="margin-top:12px"><b>학습한 날</b><div id="calx"></div><div class="sub" style="margin-top:4px">이번 주 알았어 비율: '+wk+'</div></div>'
       +'<div style="margin-top:12px"><b>챙길 것</b><div class="sub" style="margin-top:4px">오늘 복습할 것 '+r.dueToday+'개 · 예문 없는 표현 '+r.noEx+'개</div><div style="margin-top:8px"><b>자주 틀린 표현</b> <span class="sub">(틀린 횟수/복습 횟수)</span>'+ms+'</div></div>';
+    drawCal(r);
   }).catch(function(){box.textContent='불러오지 못했어요. 연결을 확인해 주세요'});
+}
+function drawCal(r){
+  var box=$('calx');if(!box)return;
+  var t=r.today.split('-'),y=Number(t[0]),m=Number(t[1])-1,cy=y,cm=m,pick='';
+  function draw(){
+    var first=new Date(cy,cm,1).getDay(),len=new Date(cy,cm+1,0).getDate(),h='',i;
+    ['일','월','화','수','목','금','토'].forEach(function(w){h+='<div class="sub" style="text-align:center;font-size:.75rem">'+w+'</div>'});
+    for(i=0;i<first;i++)h+='<div></div>';
+    for(i=1;i<=len;i++){
+      var k=cy+'-'+('0'+(cm+1)).slice(-2)+'-'+('0'+i).slice(-2),n=r.cal[k]||0,isT=k===r.today;
+      h+='<button type="button" data-cd="'+k+'" style="min-height:34px;padding:0;border-radius:8px;font-size:.85rem;border:'+(isT?'2px solid var(--brand)':'1px solid var(--line)')+';background:'+(n?'var(--d3)':'#fff')+';color:var(--ink)">'+i+'</button>';
+    }
+    box.innerHTML='<div style="display:flex;align-items:center;justify-content:space-between;margin:6px 0"><button type="button" class="small ghost" id="calp" style="min-height:34px">◀</button><span>'+cy+'년 '+(cm+1)+'월</span><button type="button" class="small ghost" id="caln" style="min-height:34px">▶</button></div>'
+      +'<div style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px">'+h+'</div><div class="sub" id="calm" style="margin-top:6px;min-height:1.4em">'+(pick?msg(pick):'')+'</div>';
+    $('calp').onclick=function(){cm--;if(cm<0){cm=11;cy--}draw()};
+    $('caln').onclick=function(){cm++;if(cm>11){cm=0;cy++}draw()};
+    [].forEach.call(box.querySelectorAll('[data-cd]'),function(b){b.onclick=function(){pick=b.dataset.cd;$('calm').textContent=msg(pick)}});
+  }
+  function msg(k){var n=r.cal[k]||0,p=k.split('-');return Number(p[1])+'월 '+Number(p[2])+'일 · '+(n?'복습 '+n+'개':'학습 기록 없음')}
+  draw();
 }
 function loadDeleted(){
   var box=$('delxb');box.textContent='불러오는 중…';
@@ -775,7 +796,9 @@ window.addEventListener('online',flush);
 /* ===== boot ===== */
 loadPending();renderSync();
 if(needSetup())showSetup();else
-api('settings').then(function(s){S.settings=s||{}}).catch(function(){}).then(function(){showStart();flush()});
+var lastWarm=0;
+function warmUp(){if(Date.now()-lastWarm<240000)return;lastWarm=Date.now();api('warm').catch(function(){})}
+api('settings').then(function(s){S.settings=s||{}}).catch(function(){}).then(function(){showStart();flush();warmUp()});
 if('serviceWorker' in navigator&&location.protocol==='https:'&&!(window.google&&google.script))navigator.serviceWorker.register('sw.js').catch(function(){});
 </script>
 </body>
