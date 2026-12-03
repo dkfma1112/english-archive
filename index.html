@@ -274,7 +274,6 @@ function showStart(){if(typeof warmUp==="function"&&S.settings)warmUp();
     +'<div class="row"><button id="rlist">목록으로 보기</button><button id="rgo" class="primary">카드로 복습</button></div>'
     +'<div class="row"><button id="rfill" class="small ghost">✨ 예문 없는 표현 채우기</button></div>'
     +'<details id="stx" style="margin-top:12px"><summary style="cursor:pointer;color:var(--muted)">📊 통계</summary><div id="stxb" class="sub" style="margin-top:8px"></div></details>'
-    +'<details id="delx" style="margin-top:12px"><summary style="cursor:pointer;color:var(--muted)">삭제한 예문</summary><div id="delxb" class="sub" style="margin-top:8px"></div></details>'
     +'<div class="field" style="margin-top:12px"><label for="pre">저장한 설정</label><select id="pre"><option value="">선택…</option>'+Object.keys(pre).map(function(n){return opt(n,n)}).join('')+'</select></div>'
     +'<div class="row"><input id="pname" placeholder="설정 이름" style="flex:1;font:inherit;padding:8px;border:1px solid var(--line);border-radius:8px;min-width:0"><button id="psave" class="small">저장</button><button id="pdel" class="small ghost">삭제</button></div>'
     +'</div>';
@@ -289,7 +288,6 @@ function showStart(){if(typeof warmUp==="function"&&S.settings)warmUp();
   $('rlist').onclick=function(){startRecent('list')};
   $('rgo').onclick=function(){startRecent()};
   $('rfill').onclick=function(){fillMissing($('rfill'))};
-  $('delx').ontoggle=function(){if($('delx').open)loadDeleted()};
   $('stx').ontoggle=function(){if($('stx').open)loadStats()};
   bindSeg('rscope',syncScope);bindSeg('rsrc');bindSeg('rsort');
   $('rcnt').oninput=function(){setCount($('rcnt').value)};
@@ -323,7 +321,7 @@ function actsRow(c){
 function gptPrompt(c,kind){
   var ctx=c.occurrences.filter(function(o){return o.context&&o.context!==c.text})[0];
   var head='영어 표현: "'+c.text+'"'+(c.meaning?'\n뜻: '+c.meaning:'')+(c.example&&c.example.en?'\n예문: '+c.example.en:'')+(ctx?'\n원본 대사: '+ctx.context:'')+'\n\n';
-  var q=kind==='nuance'?'이 표현의 뉘앙스와 어원, 그리고 실제로 쓰이는 다양한 용례를 알려줘. 한국어로 설명해 줘.\n\n답변 형식: 맨 위에 예문 3개를 코드블록 하나에 넣어줘. 코드블록 안에는 한 줄에 영어 예문 하나, 바로 다음 줄에 그 한국어 번역을 쓰고, 번호·기호·빈 줄·설명은 넣지 마. 예문은 짧고 쉬운 문장으로, 이 표현을 포함하되, 문장에 맞게 your/one's/someone's는 my·his·her 등 알맞은 대명사로, 시제·인칭도 자연스럽게 바꿔줘. 코드블록 아래에 뉘앙스, 어원, 용례 설명을 써줘. 너무 길지 않게, 핵심만 간결하게.'
+  var q=kind==='nuance'?'이 표현의 뉘앙스와 어원, 그리고 실제로 쓰이는 다양한 용례를 알려줘. 한국어로 설명해 줘.\n\n답변 형식: 맨 위에 예문 3개를 코드블록 하나에 넣어줘. 코드블록 안에는 한 줄에 영어 예문 하나, 바로 다음 줄에 그 한국어 번역을 쓰고, 번호·기호·빈 줄·설명은 넣지 마. 예문은 짧고 쉬운 문장으로, 이 표현을 포함하되, 문장에 맞게 your, one\'s, someone\'s는 my·his·her 등 알맞은 대명사로, 시제·인칭도 자연스럽게 바꿔줘. 코드블록 아래에 뉘앙스, 어원, 용례 설명을 써줘. 너무 길지 않게, 핵심만 간결하게.'
     :'이 표현과 비슷한 표현들을 알려주고, 각각의 뉘앙스 차이를 비교해 줘. 한국어로, 간결하게 설명해 줘.';
   return head+q;
 }
@@ -795,10 +793,10 @@ window.addEventListener('online',flush);
 
 /* ===== boot ===== */
 loadPending();renderSync();
-if(needSetup())showSetup();else
-var lastWarm=0;
+var purged=false,lastWarm=0;
+function purgeOnce(){if(purged)return;purged=true;api('purgeDeleted').catch(function(){})}
 function warmUp(){if(Date.now()-lastWarm<240000)return;lastWarm=Date.now();api('warm').catch(function(){})}
-api('settings').then(function(s){S.settings=s||{}}).catch(function(){}).then(function(){showStart();flush();warmUp()});
+if(needSetup())showSetup();else api('settings').then(function(s){S.settings=s||{}}).catch(function(){}).then(function(){showStart();flush();warmUp();purgeOnce()});
 if('serviceWorker' in navigator&&location.protocol==='https:'&&!(window.google&&google.script))navigator.serviceWorker.register('sw.js').catch(function(){});
 </script>
 </body>
