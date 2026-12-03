@@ -273,6 +273,7 @@ function showStart(){
     +'<div class="field"><label for="rkn">이미 아는 표현 제외</label><input id="rkn" type="checkbox" checked style="width:auto"></div>'
     +'<div class="row"><button id="rlist">목록으로 보기</button><button id="rgo" class="primary">카드로 복습</button></div>'
     +'<div class="row"><button id="rfill" class="small ghost">✨ 예문 없는 표현 채우기</button></div>'
+    +'<details id="stx" style="margin-top:12px"><summary style="cursor:pointer;color:var(--muted)">📊 통계</summary><div id="stxb" class="sub" style="margin-top:8px"></div></details>'
     +'<details id="delx" style="margin-top:12px"><summary style="cursor:pointer;color:var(--muted)">삭제한 예문</summary><div id="delxb" class="sub" style="margin-top:8px"></div></details>'
     +'<div class="field" style="margin-top:12px"><label for="pre">저장한 설정</label><select id="pre"><option value="">선택…</option>'+Object.keys(pre).map(function(n){return opt(n,n)}).join('')+'</select></div>'
     +'<div class="row"><input id="pname" placeholder="설정 이름" style="flex:1;font:inherit;padding:8px;border:1px solid var(--line);border-radius:8px;min-width:0"><button id="psave" class="small">저장</button><button id="pdel" class="small ghost">삭제</button></div>'
@@ -289,6 +290,7 @@ function showStart(){
   $('rgo').onclick=function(){startRecent()};
   $('rfill').onclick=function(){fillMissing($('rfill'))};
   $('delx').ontoggle=function(){if($('delx').open)loadDeleted()};
+  $('stx').ontoggle=function(){if($('stx').open)loadStats()};
   bindSeg('rscope',syncScope);bindSeg('rsrc');bindSeg('rsort');
   $('rcnt').oninput=function(){setCount($('rcnt').value)};
   [].forEach.call(document.querySelectorAll('[data-cp]'),function(b){b.onclick=function(){setCount(b.dataset.cp)}});
@@ -501,6 +503,20 @@ function bindExample(root,c){
     api('addExamples',c.id,pr.pairs).then(function(r){if(!(r&&r.ok)){busy=false;document.addEventListener('click',leave,true)}exSaved(c,r)}).catch(function(){busy=false;document.addEventListener('click',leave,true);toast('저장하지 못했어요. 연결을 확인해 주세요')});
   }
   document.addEventListener('click',leave,true);
+}
+function loadStats(){
+  var box=$('stxb');box.textContent='불러오는 중…';
+  api('stats').then(function(r){
+    if(!r||!r.ok){box.textContent='불러오지 못했어요';return}
+    var cell=function(n,l){return '<div style="flex:1;min-width:70px;text-align:center;padding:8px 4px;border:1px solid var(--line);border-radius:10px;background:#fff"><div style="font-size:1.2rem;font-weight:700;color:var(--ink)">'+n+'</div><div class="sub" style="font-size:.78rem">'+l+'</div></div>'};
+    var max=1;r.daily.forEach(function(d){if(d.n>max)max=d.n});
+    var bars=r.daily.map(function(d){var h=Math.round(d.n/max*100);return '<div title="'+d.d+' · '+d.n+'개" style="flex:1;display:flex;align-items:flex-end;height:100%"><div style="width:100%;height:'+(d.n?Math.max(h,6):2)+'%;background:'+(d.n?'var(--brand)':'var(--line)')+';border-radius:2px"></div></div>'}).join('');
+    var wk=r.weekN?Math.round(r.weekOk/r.weekN*100)+'% ('+r.weekOk+'/'+r.weekN+')':'아직 기록 없음';
+    var ms=r.missed.length?r.missed.map(function(m){return '<div style="display:flex;gap:8px;justify-content:space-between;margin-top:4px"><span><b>'+esc(m.text)+'</b>'+(m.meaning?' <span class="sub">'+esc(m.meaning)+'</span>':'')+'</span><span class="sub" style="white-space:nowrap">'+m.wrong+'/'+m.reviews+'회</span></div>'}).join(''):'<div class="sub">아직 없어요</div>';
+    box.innerHTML='<div style="display:flex;gap:6px;flex-wrap:wrap">'+cell(r.total,'전체 표현')+cell(r.reviewed,'복습해 본 것')+cell(r.longTerm,'거의 외움')+cell(r.withEx,'예문 있음')+'</div>'
+      +'<div style="margin-top:12px"><b>최근 4주 복습</b><div style="display:flex;gap:2px;height:60px;margin-top:6px">'+bars+'</div><div class="sub" style="margin-top:4px">이번 주 알았어 비율: '+wk+'</div></div>'
+      +'<div style="margin-top:12px"><b>챙길 것</b><div class="sub" style="margin-top:4px">오늘 복습할 것 '+r.dueToday+'개 · 예문 없는 표현 '+r.noEx+'개</div><div style="margin-top:8px"><b>자주 틀린 표현</b> <span class="sub">(틀린 횟수/복습 횟수)</span>'+ms+'</div></div>';
+  }).catch(function(){box.textContent='불러오지 못했어요. 연결을 확인해 주세요'});
 }
 function loadDeleted(){
   var box=$('delxb');box.textContent='불러오는 중…';
