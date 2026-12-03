@@ -91,6 +91,10 @@
   .ans pre{margin:0 0 8px;padding:8px 10px;background:var(--bg);border-radius:8px;white-space:pre-wrap;font:inherit}
   .ans .ah{display:flex;gap:6px;align-items:center;margin-top:8px;flex-wrap:wrap}
   .acts .ic{padding:0 11px;font-size:1rem}
+  .row.one{flex-wrap:nowrap;gap:6px}
+  .row.one button{flex:1;min-width:0;padding:0 4px;font-size:.92rem;white-space:nowrap;line-height:1.15}
+  .row.one kbd{display:block;margin:2px 0 0;border:none;padding:0;font-size:.62rem;opacity:.55}
+  @media (hover:none){.row.one kbd{display:none}}
   .row.gpt{flex-wrap:nowrap;gap:5px;align-items:center}
   .row.gpt button{min-height:30px;padding:0 8px;font-size:.78rem;white-space:nowrap}
   :root{--o1:#f7c27f;--o2:#ee8a2b;--o3:#c1540a}
@@ -697,8 +701,8 @@ function renderCard(){
     html+=memoHtml(c)+actsRow(c)+memoEditHtml(c)+exHtml(c);
   }
   if(!S.revealed){
-    html+='<div class="row"><button id="btnHint">힌트<kbd>H</kbd></button><button id="btnShow" class="primary">정답 보기<kbd>Space</kbd></button></div>';
-    html+='<div class="row"><button id="btnQuick" class="j-ok" style="flex:1">바로 알아 (정답 안 보고)<kbd>3</kbd></button><button id="btnSkip" class="ghost">건너뛰기<kbd>S</kbd></button></div>';
+    html+='<div class="row one"><button id="btnHint">힌트<kbd>H</kbd></button><button id="btnShow" class="primary" style="flex:1.5">정답보기<kbd>Space</kbd></button><button id="btnQuick" class="j-ok">바로알아<kbd>3</kbd></button><button id="btnSkip" class="ghost">건너뛰기<kbd>S</kbd></button></div>';
+    html+='<div class="row gpt" style="margin-top:10px"><button class="small ghost" data-medit title="메모" aria-label="메모">메모</button></div>'+memoEditHtml(c);
   }else{
     html+='<div class="judge"><button class="j-wrong" data-j="wrong">몰랐어<kbd>1</kbd></button><button class="j-unsure" data-j="unsure">애매해<kbd>2</kbd></button><button class="j-ok" data-j="correct">알았어<kbd>3</kbd></button></div>';
     if(S.hintUsed)html+='<p class="sub center">힌트를 썼어요. 알았어를 눌러도 일정은 애매해처럼 잡혀요.</p>';
