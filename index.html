@@ -111,6 +111,10 @@
   .mtxt{white-space:pre-wrap;color:var(--muted);font-size:.92rem}
   .mtxt{position:relative}
   .mchev{position:absolute;right:0;bottom:0;padding-left:30px;background:linear-gradient(90deg,rgba(255,255,255,0),var(--card) 45%);font-size:.85rem;opacity:.6;color:var(--ink)}
+  .addcard{display:none}
+  body.addopen .addcard,body.addopen #qaCard{background:var(--d1)}
+  body.addopen .addcard{display:block}
+  #btnAdd.on{background:var(--d1);border-color:var(--brand);color:var(--brand);font-weight:700}
   .small.gdone{background:#fff1a8;border-color:#e0c64a}
   .mtxt.clamp{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
   .memo textarea{width:100%;font:inherit;font-size:.95rem;padding:8px;border:1px solid var(--line);border-radius:10px;resize:vertical}
@@ -266,7 +270,7 @@ function showStart(){if(typeof warmUp==="function"&&S.settings)warmUp();
   var t=S.settings.daily_target||30,r=S.settings.new_item_ratio_percent;if(r===undefined)r=20;
   var srcs=(S.settings._sources||[]),pre=loadPresets();
   $('main').innerHTML=''
-    +'<div class="card" id="ytCard" style="margin-top:14px"><label for="ytIn" style="display:block;font-weight:600">▶ 유튜브에서 가져오기</label><div class="row" style="margin-top:6px"><input id="ytIn" type="text" placeholder="유튜브 링크 붙여넣기" style="flex:1;min-width:0"><button id="ytGo" class="primary" style="flex:0 0 auto">가져오기</button></div><div id="ytOut"></div></div>'
+    +'<div class="card addcard" id="ytCard" style="margin-top:14px"><label for="ytIn" style="display:block;font-weight:600">▶ 유튜브에서 가져오기</label><div class="row" style="margin-top:6px"><input id="ytIn" type="text" placeholder="유튜브 링크 붙여넣기" style="flex:1;min-width:0"><button id="ytGo" class="primary" style="flex:0 0 auto">가져오기</button></div><div id="ytOut"></div></div>'
     +'<div class="card" style="margin-top:14px">'
     +'<div class="meaning">오늘의 복습</div>'
     +'<p class="sub">밀린 복습이 많아도 오늘 목표만큼만 골라서 보여줘요.</p>'
@@ -864,8 +868,8 @@ function warmUp(){if(Date.now()-lastWarm<240000)return;lastWarm=Date.now();api('
 if(needSetup())showSetup();else api('settings').then(function(s){S.settings=s||{}}).catch(function(){}).then(function(){showStart();flush();warmUp();purgeOnce()});
 if('serviceWorker' in navigator&&location.protocol==='https:'&&!(window.google&&google.script))navigator.serviceWorker.register('sw.js').catch(function(){});
 var AT=null;
-function openAdd(){$('qaCard').classList.remove('hidden');$('qaOut').innerHTML='';$('btnAdd').textContent='×';$('qaIn').focus()}
-function closeAdd(){clearTimeout(AT);$('qaCard').classList.add('hidden');$('btnAdd').textContent='＋'}
+function openAdd(){$('qaCard').classList.remove('hidden');$('qaOut').innerHTML='';$('btnAdd').textContent='×';$('btnAdd').classList.add('on');document.body.classList.add('addopen');$('qaIn').focus()}
+function closeAdd(){clearTimeout(AT);$('qaCard').classList.add('hidden');$('btnAdd').textContent='＋';$('btnAdd').classList.remove('on');document.body.classList.remove('addopen')}
 $('btnAdd').onclick=function(){$('qaCard').classList.contains('hidden')?openAdd():closeAdd()};
   (function(){var inp=$('qaIn'),go=$('qaGo'),out=$('qaOut'),busy=false;
     function run(){var v=inp.value.trim();if(!v||busy)return;busy=true;go.disabled=true;out.innerHTML='<p class="sub">정리하는 중…</p>';
