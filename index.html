@@ -109,6 +109,9 @@
   .dot.on i{opacity:1;transform:scale(1.3);box-shadow:0 0 0 2px #fff,0 0 0 3.5px #8a6a44}
   .memo{margin-top:10px}
   .mtxt{white-space:pre-wrap;color:var(--muted);font-size:.92rem}
+  .mtxt{position:relative}
+  .mchev{position:absolute;right:0;bottom:0;padding-left:30px;background:linear-gradient(90deg,rgba(255,255,255,0),var(--card) 45%);font-size:.85rem;opacity:.6;color:var(--ink)}
+  .small.gdone{background:#fff1a8;border-color:#e0c64a}
   .mtxt.clamp{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
   .memo textarea{width:100%;font:inherit;font-size:.95rem;padding:8px;border:1px solid var(--line);border-radius:10px;resize:vertical}
   .mrow{display:flex;gap:6px;align-items:center}
@@ -125,7 +128,9 @@
     <span id="sync" class="badge hidden"></span>
     <button id="btnList" class="small hidden" title="오늘 목록">☰ 목록</button>
     <button id="btnUndo" class="small hidden" title="되돌리기 (Z)">↶ 되돌리기</button>
+    <button id="btnAdd" class="small" title="단어 추가" aria-label="단어 추가">＋</button>
   </header>
+  <div class="card hidden" id="qaCard" style="margin-bottom:12px"><div class="row" style="margin-top:0"><input id="qaIn" type="text" maxlength="300" placeholder="단어·뜻·문장 아무거나 (예: 할머니)" style="flex:1;min-width:0"><button id="qaGo" class="primary" style="flex:0 0 auto">추가</button></div><div id="qaOut"></div></div>
   <div class="bar"><i id="bar"></i></div>
   <main id="main"></main>
 </div>
@@ -260,7 +265,7 @@ function showStart(){if(typeof warmUp==="function"&&S.settings)warmUp();
   S.cur=null;S.view='start';$('bar').style.width='0';$('btnUndo').classList.add('hidden');$('btnList').classList.add('hidden');
   var t=S.settings.daily_target||30,r=S.settings.new_item_ratio_percent;if(r===undefined)r=20;
   var srcs=(S.settings._sources||[]),pre=loadPresets();
-  $('main').innerHTML='<div class="card" id="qaCard"><div><label for="qaIn" style="display:block;font-weight:600">＋ 단어 추가</label><div class="row" style="margin-top:6px"><input id="qaIn" type="text" maxlength="300" placeholder="단어·뜻·문장 아무거나 (예: 할머니)" style="flex:1;min-width:0"><button id="qaGo" class="primary" style="flex:0 0 auto">추가</button></div></div><div id="qaOut"></div></div>'
+  $('main').innerHTML=''
     +'<div class="card" id="ytCard" style="margin-top:14px"><label for="ytIn" style="display:block;font-weight:600">▶ 유튜브에서 가져오기</label><div class="row" style="margin-top:6px"><input id="ytIn" type="text" placeholder="유튜브 링크 붙여넣기" style="flex:1;min-width:0"><button id="ytGo" class="primary" style="flex:0 0 auto">가져오기</button></div><div id="ytOut"></div></div>'
     +'<div class="card" style="margin-top:14px">'
     +'<div class="meaning">오늘의 복습</div>'
@@ -294,19 +299,6 @@ function showStart(){if(typeof warmUp==="function"&&S.settings)warmUp();
   $('go').onclick=function(){start(false)};
   $('list').onclick=function(){start(false,'list')};
   $('fresh').onclick=function(){start(true)};
-  (function(){var inp=$('qaIn'),go=$('qaGo'),out=$('qaOut'),busy=false;
-    function run(){var v=inp.value.trim();if(!v||busy)return;busy=true;go.disabled=true;out.innerHTML='<p class="sub">정리하는 중…</p>';
-      api('quickAdd',v).then(function(r){busy=false;go.disabled=false;
-        if(!r||!r.ok){out.innerHTML='<p class="sub">'+esc(r&&r.error==='nokey'?'Gemini 키가 설정되지 않았어요':(r&&r.error)||'실패했어요')+'</p>';return}
-        inp.value='';
-        out.innerHTML='<div style="margin-top:10px"><b>'+esc(r.text)+'</b>'+(r.dup?' <span class="sub">(이미 있는 표현)</span>':'')+'<div>'+esc(r.meaning)+'</div>'
-          +(r.example?'<p class="sub" style="margin:6px 0 0">'+esc(r.example.en)+'<br>'+esc(r.example.ko)+'</p>':'')
-          +'<p class="sub" style="margin:6px 0 0">출처: 당근띠</p>'
-          +(r.dup?'':'<div class="row"><button id="qaUndo" class="small ghost">취소</button></div>')+'</div>';
-        var u=$('qaUndo');if(u)u.onclick=function(){u.disabled=true;api('removeExpression',r.id).then(function(){out.innerHTML='<p class="sub">취소했어요</p>'}).catch(function(){u.disabled=false})};
-      }).catch(function(e){busy=false;go.disabled=false;out.innerHTML='<p class="sub">'+esc(e&&e.message||e)+'</p>'});}
-    go.onclick=run;inp.onkeydown=function(e){if(e.key==='Enter')run()};
-    if(location.hash==='#add')inp.focus();})();
   (function(){var inp=$('ytIn'),go=$('ytGo'),out=$('ytOut'),busy=false,items=[],meta=null;
     function msg(t){out.innerHTML='<p class="sub">'+esc(t)+'</p>'}
     function callRetry(n,args,tries){return api.apply(null,[n].concat(args)).then(function(r){if((!r||!r.ok)&&tries>1&&r&&r.error&&/응답|붐벼|HTTP 5/.test(r.error))return callRetry(n,args,tries-1);return r})}
@@ -359,24 +351,28 @@ function diffRow(c){return '<div class="dseg">'+SEG.map(function(l,i){return '<b
 function bindDiff(root,c){[].forEach.call(root.querySelectorAll('[data-lv]'),function(b){b.onclick=function(){var lv=Number(b.dataset.lv);if(lv===c.difficulty)return;setDiff(c,lv);toast('난이도 '+lv+' · '+LABELS[lv])}})}
 
 function gptBox(c,extra){
-  return '<div class="row gpt" style="margin-top:8px"><button class="small" data-q="nuance">💬 뉘앙스·어원</button><button class="small" data-q="similar">💬 비슷한 표현</button>'+(extra||'')+'</div>'+ansHtml(c);
+  return '<div class="row gpt" style="margin-top:8px">'+gptBtn(c)+''+(extra||'')+'</div>'+ansHtml(c);
 }
 function actsRow(c){
-  return '<div class="row gpt acts" style="margin-top:8px"><button class="small'+(c.example?' ghost':'')+'" data-exadd title="예문 직접 추가">＋ 예문'+(c.example?'':' (없음)')+'</button>'
-    +'<button class="small ghost ic" data-exgen title="예문 자동 생성" aria-label="예문 자동 생성">✨</button>'
+  return '<div class="row gpt acts" style="margin-top:8px"><button class="small ghost ic" data-exgen title="예문 자동 생성" aria-label="예문 자동 생성">✨</button>'
     +'<button class="small ghost ic" data-expaste title="클립보드에서 예문 붙여넣기" aria-label="예문 붙여넣기">📋</button>'
     +'<button class="small ghost" data-medit title="메모" aria-label="메모">메모</button></div>';
 }
 function gptPrompt(c,kind){
   var ctx=c.occurrences.filter(function(o){return o.context&&o.context!==c.text})[0];
   var head='영어 표현: "'+c.text+'"'+(c.meaning?'\n뜻: '+c.meaning:'')+(c.example&&c.example.en?'\n예문: '+c.example.en:'')+(ctx?'\n원본 대사: '+ctx.context:'')+'\n\n';
-  var q=kind==='nuance'?'이 표현의 뉘앙스와 어원, 그리고 실제로 쓰이는 다양한 용례를 알려줘. 한국어로 설명해 줘.\n\n답변 형식: 맨 위에 예문 3개를 코드블록 하나에 넣어줘. 코드블록 안에는 한 줄에 영어 예문 하나, 바로 다음 줄에 그 한국어 번역을 쓰고, 번호·기호·빈 줄·설명은 넣지 마. 예문은 짧고 쉬운 문장으로, 이 표현을 포함하되, 문장에 맞게 your, one\'s, someone\'s는 my·his·her 등 알맞은 대명사로, 시제·인칭도 자연스럽게 바꿔줘. 코드블록 아래에 뉘앙스, 어원, 용례 설명을 써줘. 너무 길지 않게, 핵심만 간결하게. 마지막 줄은 반드시 "💡 팁: "으로 시작해. 팁은 위 내용 중 딱 하나, 가장 기억해 둘 만한 것(예: 어원 이미지 하나, 또는 가장 헷갈리는 두 표현의 차이 하나)만 한 문장으로 써줘. 표현들을 전부 다시 나열하거나 요약하면 안 돼.'
-    :'이 표현의 비슷한 표현(동의어·유의어)을 비교해 줘. 한국어로, 간결하게. 아래 순서로 써줘.\n1) 왜 이 단어인가: 이 표현의 어원이나 핵심 이미지를 한두 줄로 알려줘(외우는 근거가 되게).\n2) 비슷한 표현 비교: 각각 어떤 상황과 느낌에서 쓰는지 뉘앙스 차이를 설명해 줘. 표현마다 한 줄 예문도 붙여줘.\n3) 마지막 줄은 반드시 "💡 팁: "으로 시작하는 한 줄(최대 두 문장)로, 위에서 비교한 단어들이 서로 어떻게 다른지를 요약해 줘(예: "A는 ~할 때, B는 ~할 때, C는 ~한 느낌"). 이 줄만 메모로 저장하니, 이 줄만 읽어도 단어별 차이를 알 수 있어야 해. 이 줄 뒤에는 아무것도 쓰지 마.';
+  var q='이 표현을 이해하고 외울 수 있게 한국어로 설명해 줘. 앞부분일수록 가장 중요한 내용이야(처음 세 줄만 봐도 핵심이 이해돼야 해). 아래 순서와 라벨을 그대로 지켜 줘.\n1) 맨 위: "💡 "로 시작하는 한두 문장 요약. 이 표현이 뭔지, 핵심 이미지는 뭔지, 가장 헷갈리는 비슷한 표현과 뭐가 다른지.\n2) 예문 3개를 코드블록 하나에 넣어줘. 코드블록 안에는 한 줄에 영어 예문 하나, 바로 다음 줄에 한국어 번역만 쓰고 번호·기호·빈 줄·설명은 넣지 마. 예문은 짧고 쉬운 문장으로, 이 표현을 포함하되 문장에 맞게 your, one\'s, someone\'s는 my·his·her 등 알맞은 대명사로, 시제·인칭도 자연스럽게 바꿔줘.\n3) "🧠 외우는 포인트" 라벨 아래에 짧은 항목으로: 글자 그대로의 뜻(단어를 쪼갠 직역), 핵심 이미지 한 줄, 연상 한 줄(한국어 소리나 뜻에 연결한 기억법이고 지어낸 것이면 "연상용"이라고 표시), 자주 함께 쓰는 말, 한국인이 틀리기 쉬운 점. 해당 없는 항목은 생략해. 어원은 널리 알려져 확실한 경우에만 한 줄 쓰고, 조금이라도 불확실하면 쓰지 마(추측 금지).\n4) "🔁 비슷한 표현" 라벨 아래에, 가장 헷갈리는 4~5개만 골라 무엇으로 갈리는지 기준(정도/상황/격식 등)으로 묶어 한 줄씩 비교해 줘.\n5) "🔗 연관 단어" 라벨 아래에 반대말이나 함께 쓰는 표현을 한두 줄로.\n전체를 너무 길지 않게(한국어 1200자 이내) 써 줘.';
   return head+q;
 }
 function memoFromAnswer(text,kind){
-  return String(text||'').replace(/```[^\n]*\n?/g,'').replace(/\*\*(.+?)\*\*/g,'$1').replace(/^#+\s*/gm,'').replace(/\n{3,}/g,'\n\n').trim();
+  return String(text||'').replace(/```[\s\S]*?```/g,'').replace(/\*\*(.+?)\*\*/g,'$1').replace(/^#+\s*/gm,'').replace(/\n{3,}/g,'\n\n').trim();
 }
+var AKEY='en_asked';
+function askStore(){try{return JSON.parse(localStorage.getItem(AKEY)||'{}')}catch(e){return{}}}
+function askPut(id,t){try{var m=askStore();delete m[id];m[id]=t;var k=Object.keys(m);if(k.length>300)delete m[k[0]];localStorage.setItem(AKEY,JSON.stringify(m))}catch(e){}}
+function askDel(id){try{var m=askStore();delete m[id];localStorage.setItem(AKEY,JSON.stringify(m))}catch(e){}}
+function gptSaved(c){return /🧠/.test(String(c.note||''))}
+function gptBtn(c){return '<button class="small'+(gptSaved(c)?' gdone':'')+'" data-q="all">💬 GPT 설명</button>'}
 function ansBody(t){
   var parts=String(t||'').split('```'),out='',first=null;
   parts.forEach(function(seg,i){
@@ -388,30 +384,29 @@ function ansBody(t){
 function ansHtml(c){
   var a=S.ask;if(!a||a.id!==c.id)return '';
   var h='<div class="ans" data-ans>';
-  if(a.state==='loading')return h+'<span class="sub">'+(a.kind==='nuance'?'뉘앙스·어원':'비슷한 표현')+' 물어보는 중…</span></div>';
+  if(a.state==='loading')return h+'<span class="sub">GPT에게 물어보는 중… (10초쯤 걸려요)</span></div>';
   if(a.state==='err')return h+'<span style="color:var(--wrong)">'+esc(a.text)+'</span><div class="ah"><button class="small ghost" data-aclose>닫기</button></div></div>';
   var b=ansBody(a.text),pr=b.code?parseExamples(b.code):{pairs:[]};
-  return h+b.html+'<div class="ah">'+(a.noted?'<button class="small ghost" disabled>✓ 메모 저장됨</button>':'<button class="small" data-anote>📝 메모 저장</button>')+(pr.pairs.length?'<button class="small primary" data-asave style="flex:none">＋ 예문 '+pr.pairs.length+'개 저장</button>':'')+'<button class="small ghost" data-aclose>닫기</button></div></div>';
+  return h+b.html+'<div class="ah">'+(a.saved?'<button class="small ghost" data-aundo>↶ 메모 저장 취소</button>':'')+(pr.pairs.length?'<button class="small primary" data-asave style="flex:none">＋ 예문 '+pr.pairs.length+'개 저장</button>':'')+'<button class="small ghost" data-aclose>닫기</button></div></div>';
 }
 function bindGpt(root,c){
   [].forEach.call(root.querySelectorAll('[data-q]'),function(b){b.onclick=function(){
-    var kind=b.dataset.q,id=c.id;
-    S.ask={id:id,kind:kind,state:'loading'};rerender(id);
-    api('ask',gptPrompt(c,kind)).then(function(r){
-      if(!S.ask||S.ask.id!==id||S.ask.kind!==kind)return;
-      S.ask=r&&r.ok?{id:id,kind:kind,state:'done',text:r.text}:{id:id,kind:kind,state:'err',text:r&&r.error==='nokey'?'AI 키가 아직 설정되지 않았어요':'답을 받지 못했어요: '+((r&&r.error)||'')};
-      rerender(id);
-    }).catch(function(){if(S.ask&&S.ask.id===id){S.ask={id:id,kind:kind,state:'err',text:'연결을 확인해 주세요'};rerender(id)}});
+    var id=c.id;
+    if(S.ask&&S.ask.id===id&&S.ask.state==='done'){S.ask=null;rerender(id);return}
+    if(S.ask&&S.ask.id===id&&S.ask.state==='loading')return;
+    if(gptSaved(c)){S.ask={id:id,kind:'all',state:'done',text:askStore()[id]||c.note,saved:false};rerender(id);return}
+    S.ask={id:id,kind:'all',state:'loading'};rerender(id);
+    api('ask',gptPrompt(c),'gpt-4o').then(function(r){
+      if(!S.ask||S.ask.id!==id)return;
+      if(!(r&&r.ok)){S.ask={id:id,kind:'all',state:'err',text:r&&r.error==='nokey'?'AI 키가 아직 설정되지 않았어요':'답을 받지 못했어요: '+((r&&r.error)||'')};rerender(id);return}
+      var add=memoFromAnswer(r.text),old=String(c.note||'').trim(),nt=old?old+'\n\n'+add:add,saved=false;
+      if(add&&nt.length<=4000)saved=true;else toast(add?'메모가 4000자를 넘어서 저장하지 못했어요':'메모로 저장할 내용이 없어요');
+      S.ask={id:id,kind:'all',state:'done',text:r.text,saved:saved,undoNote:old};
+      if(saved){askPut(id,r.text);saveNote(c,nt)}else rerender(id);
+    }).catch(function(){if(S.ask&&S.ask.id===id){S.ask={id:id,kind:'all',state:'err',text:'연결을 확인해 주세요'};rerender(id)}});
   }});
-  var an=root.querySelector('[data-anote]');
-  if(an)an.onclick=function(){
-    var a=S.ask;if(!a||a.id!==c.id||a.state!=='done')return;
-    var add=memoFromAnswer(a.text,a.kind);
-    if(!add){toast('메모로 저장할 내용을 찾지 못했어요');return}
-    var old=String(c.note||'').trim(),nt=old?old+'\n\n'+add:add;
-    if(nt.length>4000){toast('메모가 4000자를 넘어요. 기존 메모를 줄여 주세요');return}
-    a.noted=true;saveNote(c,nt);
-  };
+  var au=root.querySelector('[data-aundo]');
+  if(au)au.onclick=function(){var a=S.ask;if(!a||a.id!==c.id)return;var old=a.undoNote||'';a.saved=false;askDel(c.id);saveNote(c,old)};
   var cl=root.querySelector('[data-aclose]');if(cl)cl.onclick=function(){S.ask=null;rerender(c.id)};
   var sv=root.querySelector('[data-asave]');
   if(sv)sv.onclick=function(){
@@ -422,7 +417,7 @@ function bindGpt(root,c){
 
 function memoHtml(c){
   if(S.editNote===c.id||!c.note)return '';
-  return '<div class="memo"><div class="mtxt clamp" data-mtxt>'+esc(c.note)+'</div><div class="mrow"><button class="small ghost hidden" data-more>더 보기</button></div></div>';
+  return '<div class="memo"><div class="mtxt clamp" data-mtxt>'+esc(c.note)+'<span class="mchev hidden" data-more aria-hidden="true">⌄</span></div></div>';
 }
 function memoEditHtml(c){
   if(S.editNote!==c.id)return '';
@@ -446,8 +441,8 @@ function bindMemo(root,c){
   }
   var tx=root.querySelector('[data-mtxt]'),mb=root.querySelector('[data-more]');
   if(tx&&mb){
-    if(tx.scrollHeight>tx.clientHeight+1)mb.classList.remove('hidden');
-    mb.onclick=function(){var open=tx.classList.toggle('clamp');mb.textContent=open?'더 보기':'접기'};
+    if(tx.scrollHeight>tx.clientHeight+1){mb.classList.remove('hidden');tx.style.cursor='pointer';tx.dataset.over='1'}
+    tx.onclick=function(){if(tx.dataset.over!=='1')return;if(window.getSelection&&String(window.getSelection()).length)return;var cl=tx.classList.toggle('clamp');mb.textContent=cl?'⌄':'⌃'};
   }
 }
 function saveNote(c,text){
@@ -484,11 +479,12 @@ function exHtml(c){
   if(S.addEx!==c.id)return '';
   return '<div class="memo exbox"><textarea data-eta rows="6" placeholder="GPT가 준 예문을 그대로 붙여넣으세요.&#10;영어 한 줄, 바로 다음 줄에 한국어 번역"></textarea><div class="expv" data-epv></div><div class="sub" style="margin-top:6px">입력 후 바깥을 누르면 저장돼요 (비우고 누르면 취소)</div></div>';
 }
-function canOpen(c){return !!(c.example||(c.hidden||[]).length)}
+function exCount(c){return (c.example?1:0)+(c.others||[]).length}
+function canOpen(c){return exCount(c)>=2||!!(c.hidden||[]).length}
 function chev(c){return canOpen(c)?'<span class="chev" aria-hidden="true">'+(S.moreEx===c.id?'⌃':'⌄')+'</span>':''}
 function exOpen(c){return canOpen(c)?' data-exmore role="button" aria-label="다른 예문 보기·삭제" style="cursor:pointer"':''}
 function delBtn(x){return ' <button class="small ghost" data-exdel="'+esc(x.id)+'" aria-label="이 예문 삭제" title="이 예문 삭제">🗑</button>'}
-function mainDel(c){return S.moreEx===c.id&&c.example?delBtn(c.example):''}
+function mainDel(c){return S.moreEx===c.id&&c.example&&exCount(c)>=2?delBtn(c.example):''}
 function hidBox(c){
   if(c.example||!(c.hidden||[]).length)return '';
   return '<div class="ex"'+exOpen(c)+' style="cursor:pointer;opacity:.7"><div class="ko">삭제한 예문 '+c.hidden.length+'개'+chev(c)+'</div></div>'+moreList(c);
@@ -867,6 +863,23 @@ function purgeOnce(){if(purged)return;purged=true;api('purgeDeleted').catch(func
 function warmUp(){if(Date.now()-lastWarm<240000)return;lastWarm=Date.now();api('warm').catch(function(){})}
 if(needSetup())showSetup();else api('settings').then(function(s){S.settings=s||{}}).catch(function(){}).then(function(){showStart();flush();warmUp();purgeOnce()});
 if('serviceWorker' in navigator&&location.protocol==='https:'&&!(window.google&&google.script))navigator.serviceWorker.register('sw.js').catch(function(){});
+var AT=null;
+function openAdd(){$('qaCard').classList.remove('hidden');$('qaOut').innerHTML='';$('btnAdd').textContent='×';$('qaIn').focus()}
+function closeAdd(){clearTimeout(AT);$('qaCard').classList.add('hidden');$('btnAdd').textContent='＋'}
+$('btnAdd').onclick=function(){$('qaCard').classList.contains('hidden')?openAdd():closeAdd()};
+  (function(){var inp=$('qaIn'),go=$('qaGo'),out=$('qaOut'),busy=false;
+    function run(){var v=inp.value.trim();if(!v||busy)return;busy=true;go.disabled=true;out.innerHTML='<p class="sub">정리하는 중…</p>';
+      api('quickAdd',v).then(function(r){busy=false;go.disabled=false;
+        if(!r||!r.ok){out.innerHTML='<p class="sub">'+esc(r&&r.error==='nokey'?'Gemini 키가 설정되지 않았어요':(r&&r.error)||'실패했어요')+'</p>';return}
+        inp.value='';
+        out.innerHTML='<div style="margin-top:10px"><b>'+esc(r.text)+'</b>'+(r.dup?' <span class="sub">(이미 있는 표현)</span>':'')+'<div>'+esc(r.meaning)+'</div>'
+          +(r.example?'<p class="sub" style="margin:6px 0 0">'+esc(r.example.en)+'<br>'+esc(r.example.ko)+'</p>':'')
+          +'<p class="sub" style="margin:6px 0 0">출처: 당근띠</p>'
+          +(r.dup?'':'<div class="row"><button id="qaUndo" class="small ghost">취소</button></div>')+'</div>';
+        clearTimeout(AT);AT=setTimeout(closeAdd,3500);var u=$('qaUndo');if(u)u.onclick=function(){clearTimeout(AT);u.disabled=true;api('removeExpression',r.id).then(function(){out.innerHTML='<p class="sub">취소했어요</p>'}).catch(function(){u.disabled=false})};
+      }).catch(function(e){busy=false;go.disabled=false;out.innerHTML='<p class="sub">'+esc(e&&e.message||e)+'</p>'});}
+    go.onclick=run;inp.onkeydown=function(e){if(e.key==='Enter')run()};
+    if(location.hash==='#add')openAdd();})();
 </script>
 </body>
 </html>
