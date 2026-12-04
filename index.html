@@ -375,11 +375,7 @@ function gptPrompt(c,kind){
   return head+q;
 }
 function memoFromAnswer(text,kind){
-  var t=String(text||'').replace(/```[\s\S]*?```/g,'').replace(/\*\*(.+?)\*\*/g,'$1').replace(/^#+\s*/gm,'').replace(/\n{3,}/g,'\n\n').trim();
-  var lines=t.split('\n'),i=-1;
-  for(var k=lines.length-1;k>=0;k--){if(/💡|^\s*팁\s*[:：]/.test(lines[k])){i=k;break}}
-  if(i<0)return '';
-  return lines.slice(i).join('\n').trim();
+  return String(text||'').replace(/```[^\n]*\n?/g,'').replace(/\*\*(.+?)\*\*/g,'$1').replace(/^#+\s*/gm,'').replace(/\n{3,}/g,'\n\n').trim();
 }
 function ansBody(t){
   var parts=String(t||'').split('```'),out='',first=null;
@@ -413,7 +409,7 @@ function bindGpt(root,c){
     var add=memoFromAnswer(a.text,a.kind);
     if(!add){toast('메모로 저장할 내용을 찾지 못했어요');return}
     var old=String(c.note||'').trim(),nt=old?old+'\n\n'+add:add;
-    if(nt.length>1500){toast('메모가 1500자를 넘어요. 기존 메모를 줄여 주세요');return}
+    if(nt.length>4000){toast('메모가 4000자를 넘어요. 기존 메모를 줄여 주세요');return}
     a.noted=true;saveNote(c,nt);
   };
   var cl=root.querySelector('[data-aclose]');if(cl)cl.onclick=function(){S.ask=null;rerender(c.id)};
@@ -430,7 +426,7 @@ function memoHtml(c){
 }
 function memoEditHtml(c){
   if(S.editNote!==c.id)return '';
-  return '<div class="memo memobox"><textarea data-mta maxlength="1500" rows="3" placeholder="메모 (바깥을 누르면 저장돼요)">'+esc(c.note)+'</textarea></div>';
+  return '<div class="memo memobox"><textarea data-mta maxlength="4000" rows="3" placeholder="메모 (바깥을 누르면 저장돼요)">'+esc(c.note)+'</textarea></div>';
 }
 function rerender(id){if(S.view==='list')refreshItem(id);else if(S.view==='card'&&S.cur&&S.cur.id===id)renderCard()}
 function bindMemo(root,c){
