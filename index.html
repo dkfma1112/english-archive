@@ -119,6 +119,8 @@
   body.addopen .addcard{display:block}
   body.addopen:has(#main .addcard) #qaCard{margin-bottom:0!important;border-bottom-left-radius:0;border-bottom-right-radius:0;border-bottom-color:rgba(0,0,0,.08)}
   body.addopen #main .addcard{margin-top:0!important;border-top:0;border-top-left-radius:0;border-top-right-radius:0}
+  #btnHide svg{width:18px;height:18px;display:block;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  #btnHide.on{background:var(--d1);border-color:var(--brand);color:var(--brand)}
   #btnAdd.on{background:var(--d1);border-color:var(--brand);color:var(--brand);font-weight:700}
   button.delx{min-height:0;padding:4px 6px;margin-left:0;border:0;background:none;font-size:.75rem;line-height:1;vertical-align:baseline;opacity:.55}
   .small.gdone{background:#fff1a8;border-color:#e0c64a}
@@ -138,6 +140,7 @@
     <span id="sync" class="badge hidden"></span>
     <button id="btnList" class="small hidden" title="오늘 목록">☰ 목록</button>
     <button id="btnUndo" class="small hidden" title="되돌리기 (Z)">↶ 되돌리기</button>
+    <button id="btnHide" class="small hidden" title="영어 가리기" aria-label="영어 가리기"></button>
     <button id="btnAdd" class="small" title="단어 추가" aria-label="단어 추가">＋</button>
   </header>
   <div class="bar"><i id="bar"></i></div>
@@ -272,7 +275,7 @@ function bindSeg(id,cb){if($(id).tagName==='SELECT'){$(id).onchange=function(){i
 function setCount(n){$('rcnt').value=n;$('rcv').textContent=n+'개';[].forEach.call(document.querySelectorAll('[data-cp]'),function(b){b.classList.toggle('on',Number(b.dataset.cp)===Number(n))})}
 
 function showStart(){if(typeof warmUp==="function"&&S.settings)warmUp();
-  S.cur=null;S.view='start';$('bar').style.width='0';$('btnUndo').classList.add('hidden');$('btnList').classList.add('hidden');
+  S.cur=null;S.view='start';$('bar').style.width='0';$('btnUndo').classList.add('hidden');$('btnList').classList.add('hidden');$('btnHide').classList.add('hidden');
   var t=S.settings.daily_target||30,r=S.settings.new_item_ratio_percent;if(r===undefined)r=20;
   var srcs=(S.settings._sources||[]),pre=loadPresets();
   $('main').innerHTML=''
@@ -651,13 +654,15 @@ function fillMissing(btn){
 
 function dropHeld(){var n=S.queue.length;S.queue=S.queue.filter(function(c){return !c.held});S.total=Math.max(0,S.total-(n-S.queue.length))}
 
-var HIDE_LBL=['👁 가리기: 꺼짐','🙈 가리기: 단어만','🙈 가리기: 단어+예문 뜻'];
+var EYE_OPEN='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 12a2 2 0 1 0 4 0a2 2 0 0 0 -4 0"/><path d="M21 12c-2.4 4 -5.4 6 -9 6c-3.6 0 -6.6 -2 -9 -6c2.4 -4 5.4 -6 9 -6c3.6 0 6.6 2 9 6"/></svg>';
+var EYE_SHUT='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 9c-2.4 2.667 -5.4 4 -9 4c-3.6 0 -6.6 -1.333 -9 -4"/><path d="M3 15l2.5 -3.8"/><path d="M21 14.976l-2.492 -3.776"/><path d="M9 17l.5 -4"/><path d="M15 17l-.5 -4"/></svg>';
+function hideIcon(){var b=$('btnHide');b.innerHTML=S.hide?EYE_SHUT:EYE_OPEN;b.classList.toggle('on',!!S.hide);b.title=S.hide?'영어 다시 보기':'영어 가리기'}
 function isHid(c){return S.hide>0&&!S.peek[c.id]}
 function itemHidden(c,i){
   var ex=c.example;
   return '<div class="tags">'+(c.held?'<span class="tag" style="background:var(--unsure-bg);color:var(--unsure)">보류</span>':'')+(c.isNew?'<span class="tag">새 표현</span>':'')+dots(c)+'</div>'
     +'<div style="font-size:1.1rem;font-weight:600;margin-top:2px">'+(c.meaning?esc(c.meaning):'<span class="sub">(뜻이 비어 있어요)</span>')+'</div>'
-    +(S.hide===2&&ex&&ex.ko?'<div class="ex" style="margin-top:8px"><div class="ko" style="margin:0">'+esc(ex.ko)+'</div></div>':'')
+    +(S.hide&&ex&&ex.ko?'<div class="ex" style="margin-top:8px"><div class="ko" style="margin:0">'+esc(ex.ko)+'</div></div>':'')
     +'<div class="row" style="margin-top:10px"><button class="small" data-peek="'+i+'">영어 보기</button><button class="small ghost" data-say="'+i+'" aria-label="발음 듣기">🔊</button></div>';
 }
 function itemInner(c,i){
@@ -690,7 +695,6 @@ function showList(){
   var html='<div class="card"><div class="meaning">'+title+'</div>'
     +'<p class="sub">미리 훑어보는 화면이에요. 여기서는 복습 기록이 남지 않아요. 난이도와 보류만 바꿀 수 있어요.</p>'
     +'<input id="lq" type="search" placeholder="목록에서 검색 (표현 · 뜻 · 예문)" style="width:100%;font:inherit;padding:10px;border:1px solid var(--line);border-radius:10px;margin-top:6px"><p id="lqc" class="sub hidden" style="margin:6px 0 0"></p>'
-    +'<div class="row"><button id="lhide" class="ghost">'+HIDE_LBL[0]+'</button></div>'
     +'<div class="row"><button id="lgo" class="primary">카드로 복습 시작</button></div></div>';
   q.forEach(function(c,i){html+='<div id="li_'+i+'" class="card" style="margin-top:10px;padding:14px 16px'+(c.held?';opacity:.55':'')+'">'+itemInner(c,i)+'</div>'});
   html+='<div class="row"><button id="lgo2" class="primary">카드로 복습 시작</button><button id="lback" class="ghost">처음으로</button></div>';
@@ -698,10 +702,11 @@ function showList(){
   $('btnList').classList.add('hidden');
   q.forEach(function(c,i){bindItem($('li_'+i),c)});
   $('lgo').onclick=$('lgo2').onclick=function(){dropHeld();next()};
-  $('lhide').onclick=function(){
-    S.hide=(S.hide+1)%3;S.peek={};this.textContent=HIDE_LBL[S.hide];
+  $('btnHide').classList.remove('hidden');hideIcon();
+  $('btnHide').onclick=function(){
+    S.hide=S.hide?0:1;S.peek={};hideIcon();
     q.forEach(function(c,i){var el=$('li_'+i);el.innerHTML=itemInner(c,i);bindItem(el,c)});
-    toast(S.hide===0?'다시 전부 보여요':'영어를 가렸어요. 줄마다 "영어 보기"로 확인해요');
+    toast(S.hide?'영어를 가렸어요. 줄마다 "영어 보기"로 확인해요':'다시 전부 보여요');
   };
   function hayOf(c){return (c.text+' '+c.meaning+' '+(c.usage||'')+' '+(c.note||'')+' '+(c.example?c.example.en+' '+c.example.ko:'')+' '+c.occurrences.map(function(o){return o.context}).join(' ')).toLowerCase()}
   $('lq').oninput=function(){
@@ -770,8 +775,8 @@ function next(){
   S.cur=S.queue[0]||null;S.view='card';S.editNote=null;S.addEx=null;S.moreEx=null;S.ask=null;
   $('btnUndo').classList.toggle('hidden',!S.last);
   $('bar').style.width=(S.total?Math.min(100,S.done/S.total*100):0)+'%';
-  if(!S.cur){$('btnList').classList.add('hidden');return showEnd()}
-  $('btnList').classList.remove('hidden');
+  if(!S.cur){$('btnList').classList.add('hidden');$('btnHide').classList.add('hidden');return showEnd()}
+  $('btnList').classList.remove('hidden');$('btnHide').classList.add('hidden');
   S.revealed=false;S.preJ=null;S.hintUsed=false;S.shownAt=Date.now();
   renderCard();
 }
