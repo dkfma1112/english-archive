@@ -114,6 +114,8 @@
   .addcard{display:none}
   body.addopen .addcard,body.addopen #qaCard{background:var(--d1)}
   body.addopen .addcard{display:block}
+  body.addopen:has(#main .addcard) #qaCard{margin-bottom:0!important;border-bottom-left-radius:0;border-bottom-right-radius:0;border-bottom-color:rgba(0,0,0,.08)}
+  body.addopen #main .addcard{margin-top:0!important;border-top:0;border-top-left-radius:0;border-top-right-radius:0}
   #btnAdd.on{background:var(--d1);border-color:var(--brand);color:var(--brand);font-weight:700}
   .small.gdone{background:#fff1a8;border-color:#e0c64a}
   .mtxt.clamp{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
@@ -134,8 +136,8 @@
     <button id="btnUndo" class="small hidden" title="되돌리기 (Z)">↶ 되돌리기</button>
     <button id="btnAdd" class="small" title="단어 추가" aria-label="단어 추가">＋</button>
   </header>
-  <div class="card hidden" id="qaCard" style="margin-bottom:12px"><div class="row" style="margin-top:0"><input id="qaIn" type="text" maxlength="300" placeholder="단어·뜻·문장 아무거나 (예: 할머니)" style="flex:1;min-width:0"><button id="qaGo" class="primary" style="flex:0 0 auto">추가</button></div><div id="qaOut"></div></div>
   <div class="bar"><i id="bar"></i></div>
+  <div class="card hidden" id="qaCard" style="margin-bottom:12px"><div class="row" style="margin-top:0"><input id="qaIn" type="text" maxlength="300" placeholder="단어·뜻·문장 아무거나 (예: 할머니)" style="flex:1;min-width:0"><button id="qaGo" class="primary" style="flex:0 0 auto">추가</button></div><div id="qaOut"></div></div>
   <main id="main"></main>
 </div>
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
