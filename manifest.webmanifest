@@ -1,6 +1,6 @@
 {
   "name": "English Archive",
-  "short_name": "English",
+  "short_name": "English Archive",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
