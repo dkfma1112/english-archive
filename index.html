@@ -165,7 +165,7 @@
   <div class="card hidden" id="qaCard" style="margin-bottom:12px"><div class="row" style="margin-top:0"><input id="qaIn" type="text" maxlength="300" placeholder="단어·뜻·문장 아무거나 (예: 할머니)" style="flex:1;min-width:0"><button id="qaGo" class="primary" style="flex:0 0 auto">추가</button></div><div id="qaOut"></div></div>
   <main id="main"></main>
 </div>
-<div id="lkW" class="lk-wrap hidden"><div class="lk-bg" id="lkBg"></div><div class="lk-panel" id="lkP"><div class="lk-top" id="lkTop"><div class="lk-grab"></div><div class="lk-head"><b id="lkT"></b><button class="small ghost" id="lkX" aria-label="닫기">✕</button></div></div><div class="lk-chips" id="lkChips"></div><div class="lk-body" id="lkBody"></div></div></div>
+<div id="lkW" class="lk-wrap hidden"><div class="lk-bg" id="lkBg"></div><div class="lk-panel" id="lkP"><div class="lk-top" id="lkTop"><div class="lk-grab"></div><div class="lk-head"><b id="lkT"></b></div></div><div class="lk-chips" id="lkChips"></div><div class="lk-body" id="lkBody"></div></div></div>
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
 <script>
@@ -785,7 +785,7 @@ function lkRemove(x){
     LK.sel=0;toast('묶음에서 뺐어요');lkLoad();
   }).catch(function(e){toast('빼지 못했어요 ('+(e&&e.message||'')+')')});
 }
-$('lkX').onclick=$('lkBg').onclick=function(){lkClose()};
+$('lkBg').onclick=function(){lkClose()};
 window.addEventListener('popstate',function(){if(!$('lkW').classList.contains('hidden'))lkClose(true);else LK.push=false});
 (function(){
   var y0=0,dy=0,on=false,top=$('lkTop'),P=$('lkP');
