@@ -197,7 +197,7 @@ function showSetup(){
 
 /* ===== state ===== */
 var LABELS=['보통','어려움','많이 어려움','매우 어려움'];
-var S={session:null,queue:[],total:0,done:0,seen:{},cur:null,revealed:false,hintUsed:false,shownAt:0,
+var S={hide:0,peek:{},session:null,queue:[],total:0,done:0,seen:{},cur:null,revealed:false,hintUsed:false,shownAt:0,
   last:null,pending:[],flushing:false,rv:{},ev:{},dl:{},dq:{},view:'start',editNote:null,addEx:null,moreEx:null,ask:null,mode:'smart',listItems:[],counts:{wrong:0,unsure:0,correct:0},settings:{}};
 var PKEY='ea_pending_v1';
 
@@ -651,7 +651,17 @@ function fillMissing(btn){
 
 function dropHeld(){var n=S.queue.length;S.queue=S.queue.filter(function(c){return !c.held});S.total=Math.max(0,S.total-(n-S.queue.length))}
 
+var HIDE_LBL=['👁 가리기: 꺼짐','🙈 가리기: 단어만','🙈 가리기: 단어+예문 뜻'];
+function isHid(c){return S.hide>0&&!S.peek[c.id]}
+function itemHidden(c,i){
+  var ex=c.example;
+  return '<div class="tags">'+(c.held?'<span class="tag" style="background:var(--unsure-bg);color:var(--unsure)">보류</span>':'')+(c.isNew?'<span class="tag">새 표현</span>':'')+dots(c)+'</div>'
+    +'<div style="font-size:1.1rem;font-weight:600;margin-top:2px">'+(c.meaning?esc(c.meaning):'<span class="sub">(뜻이 비어 있어요)</span>')+'</div>'
+    +(S.hide===2&&ex&&ex.ko?'<div class="ex" style="margin-top:8px"><div class="ko" style="margin:0">'+esc(ex.ko)+'</div></div>':'')
+    +'<div class="row" style="margin-top:10px"><button class="small" data-peek="'+i+'">영어 보기</button><button class="small ghost" data-say="'+i+'" aria-label="발음 듣기">🔊</button></div>';
+}
 function itemInner(c,i){
+  if(isHid(c))return itemHidden(c,i);
   var ex=c.example,ctx=c.occurrences.filter(function(o){return o.context&&o.context!==c.text})[0];
   return '<div class="tags">'+(c.held?'<span class="tag" style="background:var(--unsure-bg);color:var(--unsure)">보류</span>':'')+(c.isNew?'<span class="tag">새 표현</span>':'')+srcLbl(c)+dots(c)+'</div>'
     +'<div><span class="expr'+(c.difficulty>0?' d'+c.difficulty:'')+'" style="font-size:1.3rem">'+esc(c.text)+'</span> <button class="small ghost" data-say="'+i+'" aria-label="발음 듣기">🔊</button></div>'
@@ -665,6 +675,7 @@ function bindItem(el,c){
   var q=S.listItems;
   var sy=el.querySelector('[data-say]'),hd=el.querySelector('[data-hold]');
   sy.onclick=function(){speak(c.text)};
+  if(isHid(c)){var pk=el.querySelector('[data-peek]');pk.onclick=function(){S.peek[c.id]=true;refreshItem(c.id)};bindDiff(el,c);return}
   hd.onclick=function(){toggleHold(c)};
   bindDiff(el,c);bindGpt(el,c);bindMemo(el,c);bindExample(el,c);bindMore(el,c);
 }
@@ -673,12 +684,13 @@ function refreshItem(id){
   S.listItems.forEach(function(c,i){if(c.id===id){var el=$('li_'+i);if(el){el.innerHTML=itemInner(c,i);el.style.opacity=c.held?.55:1;bindItem(el,c)}}});
 }
 function showList(){
-  S.view='list';S.cur=null;
+  S.view='list';S.cur=null;S.hide=0;S.peek={};
   var seen={},q=[];S.queue.forEach(function(c){if(!seen[c.id]){seen[c.id]=true;q.push(c)}});S.listItems=q;
   var title=S.mode==='recent'?'최근 등록 단어 '+q.length+'개':'오늘 볼 단어 '+q.length+'개';
   var html='<div class="card"><div class="meaning">'+title+'</div>'
     +'<p class="sub">미리 훑어보는 화면이에요. 여기서는 복습 기록이 남지 않아요. 난이도와 보류만 바꿀 수 있어요.</p>'
     +'<input id="lq" type="search" placeholder="목록에서 검색 (표현 · 뜻 · 예문)" style="width:100%;font:inherit;padding:10px;border:1px solid var(--line);border-radius:10px;margin-top:6px"><p id="lqc" class="sub hidden" style="margin:6px 0 0"></p>'
+    +'<div class="row"><button id="lhide" class="ghost">'+HIDE_LBL[0]+'</button></div>'
     +'<div class="row"><button id="lgo" class="primary">카드로 복습 시작</button></div></div>';
   q.forEach(function(c,i){html+='<div id="li_'+i+'" class="card" style="margin-top:10px;padding:14px 16px'+(c.held?';opacity:.55':'')+'">'+itemInner(c,i)+'</div>'});
   html+='<div class="row"><button id="lgo2" class="primary">카드로 복습 시작</button><button id="lback" class="ghost">처음으로</button></div>';
@@ -686,6 +698,11 @@ function showList(){
   $('btnList').classList.add('hidden');
   q.forEach(function(c,i){bindItem($('li_'+i),c)});
   $('lgo').onclick=$('lgo2').onclick=function(){dropHeld();next()};
+  $('lhide').onclick=function(){
+    S.hide=(S.hide+1)%3;S.peek={};this.textContent=HIDE_LBL[S.hide];
+    q.forEach(function(c,i){var el=$('li_'+i);el.innerHTML=itemInner(c,i);bindItem(el,c)});
+    toast(S.hide===0?'다시 전부 보여요':'영어를 가렸어요. 줄마다 "영어 보기"로 확인해요');
+  };
   function hayOf(c){return (c.text+' '+c.meaning+' '+(c.usage||'')+' '+(c.note||'')+' '+(c.example?c.example.en+' '+c.example.ko:'')+' '+c.occurrences.map(function(o){return o.context}).join(' ')).toLowerCase()}
   $('lq').oninput=function(){
     var k=$('lq').value.trim().toLowerCase(),n=0;
