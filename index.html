@@ -415,11 +415,20 @@ function memoHtml(c){
 }
 function memoEditHtml(c){
   if(S.editNote!==c.id)return '';
-  return '<div class="memo memobox"><textarea data-mta maxlength="4000" rows="3" placeholder="메모 (바깥을 누르면 저장돼요)">'+esc(c.note)+'</textarea></div>';
+  return '<div class="memo memobox"><textarea data-mta maxlength="4000" rows="8" placeholder="메모 (바깥을 누르면 저장돼요)">'+esc(c.note)+'</textarea></div>';
 }
 function rerender(id){if(S.view==='list')refreshItem(id);else if(S.view==='card'&&S.cur&&S.cur.id===id)renderCard()}
+function memoFocus(t){
+  function fit(){t.style.height='auto';var h=Math.max(t.scrollHeight+4,Math.round(window.innerHeight*0.3));t.style.height=Math.min(h,Math.round(window.innerHeight*0.6))+'px'}
+  function center(){try{t.scrollIntoView({block:'center'})}catch(e){}}
+  fit();t.addEventListener('input',fit);
+  try{t.focus({preventScroll:true})}catch(e){t.focus()}
+  try{t.setSelectionRange(t.value.length,t.value.length)}catch(e){}
+  center();setTimeout(center,300);setTimeout(center,800);
+  var vv=window.visualViewport;if(vv){var f=function(){if(document.activeElement===t)center();else vv.removeEventListener('resize',f)};vv.addEventListener('resize',f)}
+}
 function bindMemo(root,c){
-  var ed=root.querySelector('[data-medit]');if(ed)ed.onclick=function(){S.editNote=c.id;rerender(c.id);var t=document.querySelector('[data-mta]');if(t){t.focus();t.setSelectionRange(t.value.length,t.value.length)}};
+  var ed=root.querySelector('[data-medit]');if(ed)ed.onclick=function(){S.editNote=c.id;rerender(c.id);var t=document.querySelector('[data-mta]');if(t)memoFocus(t)};
   var t=root.querySelector('[data-mta]');
   if(t){
     var box=root.querySelector('.memobox');
@@ -646,7 +655,7 @@ function itemInner(c,i){
     +(c.usage?'<div class="sub">'+esc(c.usage)+'</div>':'')
     +(ex&&ex.en?'<div class="ex" style="margin-top:8px"'+exOpen(c)+'><div class="en">'+esc(ex.en)+mainDel(c)+(ex.ko?'':chev(c))+'</div>'+(ex.ko?'<div class="ko">'+esc(ex.ko)+chev(c)+'</div>':'')+'</div>'+ex2Html(c)+moreList(c):hidBox(c))
     +(ctx?'<div class="ctx"><div class="src">원본 대사'+(ctx.source?' · '+esc(ctx.source):'')+'</div>'+esc(ctx.context)+'</div>':'')
-    +memoHtml(c)+actsRow(c,'<button class="small ghost" data-hold="'+i+'" style="margin-left:auto">'+(c.held?'보류 해제':'보류')+'</button>',true)+memoEditHtml(c)+exHtml(c);
+    +actsRow(c,'<button class="small ghost" data-hold="'+i+'" style="margin-left:auto">'+(c.held?'보류 해제':'보류')+'</button>',true)+memoHtml(c)+memoEditHtml(c)+exHtml(c);
 }
 function bindItem(el,c){
   var q=S.listItems;
@@ -764,11 +773,11 @@ function renderCard(){
     c.occurrences.filter(function(o){return o.context}).forEach(function(o){
       html+='<div class="ctx"><div class="src">원본 대사'+(o.source?' · '+esc(o.source):'')+'</div>'+esc(o.context)+'</div>';
     });
-    html+=memoHtml(c)+actsRow(c,'',true)+memoEditHtml(c)+exHtml(c);
+    html+=actsRow(c,'',true)+memoHtml(c)+memoEditHtml(c)+exHtml(c);
   }
   if(!S.revealed){
     html+='<div class="row one"><button id="btnHint" class="bulb" title="힌트 (H)" aria-label="힌트">💡</button><button id="btnShow" class="primary" style="flex:1.6">정답보기<kbd>Space</kbd></button><button id="btnQuick" class="j-ok">바로알아<kbd>3</kbd></button><button id="btnSkip" class="ghost">건너뛰기<kbd>S</kbd></button></div>';
-    html+=(S.memoOpen===c.id?memoHtml(c):'')+actsRow(c,'',false)+memoEditHtml(c);
+    html+=actsRow(c,'',false)+(S.memoOpen===c.id?memoHtml(c):'')+memoEditHtml(c);
   }else{
     html+='<div class="judge"><button class="j-wrong" data-j="wrong">몰랐어<kbd>1</kbd></button><button class="j-unsure" data-j="unsure">애매해<kbd>2</kbd></button><button class="j-ok" data-j="correct">알았어<kbd>3</kbd></button></div>';
     if(S.hintUsed)html+='<p class="sub center">힌트를 썼어요. 알았어를 눌러도 일정은 애매해처럼 잡혀요.</p>';
