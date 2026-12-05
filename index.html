@@ -360,7 +360,7 @@ function bindDiff(root,c){[].forEach.call(root.querySelectorAll('[data-lv]'),fun
 function gptBox(c,extra){return ''}
 function actsRow(c,extra,full){
   return '<div class="row gpt acts" style="margin-top:8px">'+gptBtn(c)+''
-    +'<button class="small ghost" data-medit title="수정" aria-label="수정">수정</button>'+(extra||'')+'</div>';
+    +'<button class="small ghost" data-medit>'+(String(c.note||'').trim()?'수정':'메모')+'</button>'+(extra||'')+'</div>';
 }
 function gptPrompt(c,kind){
   var ctx=c.occurrences.filter(function(o){return o.context&&o.context!==c.text})[0];
