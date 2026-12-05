@@ -488,7 +488,7 @@ function exCount(c){return (c.example?1:0)+(c.others||[]).length}
 function canOpen(c){return exCount(c)>=3||!!(c.hidden||[]).length}
 function chev(c){return canOpen(c)?'<span class="chev" aria-hidden="true">'+(S.moreEx===c.id?'⌃':'⌄')+'</span>':''}
 function exOpen(c){return canOpen(c)?' data-exmore role="button" aria-label="다른 예문 보기·삭제" style="cursor:pointer"':''}
-function delBtn(x){return '<button class="small ghost delx" data-exdel="'+esc(x.id)+'" aria-label="이 예문 삭제" title="이 예문 삭제">🗑</button>'}
+function delBtn(x){return ''}
 function mainDel(c){return c.example&&exCount(c)>=2?delBtn(c.example):''}
 function ex2Html(c){var o=(c.others||[])[0];if(!o||!o.en)return '';return '<div class="ex" style="margin-top:8px"><div class="en">'+esc(o.en)+delBtn(o)+'</div>'+(o.ko?'<div class="ko">'+esc(o.ko)+'</div>':'')+'</div>'}
 function hidBox(c){
