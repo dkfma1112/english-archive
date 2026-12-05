@@ -737,6 +737,7 @@ function lkRender(){
     body.scrollTop=0;return;
   }
   var x=cards[LK.sel];
+  if(!x){body.innerHTML='<p class="sub" style="text-align:center;margin-top:24px">불러오는 중…</p>';return}
   body.innerHTML='<div class="card" id="lkCard" style="padding:14px 16px">'+itemInner(x,'lk')+'</div>'
     +'<div class="row" style="margin-top:10px"><button class="small ghost" id="lkRm">'+esc(x.text)+' 묶음에서 빼기</button></div>';
   bindItem($('lkCard'),x);
