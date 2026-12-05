@@ -488,13 +488,13 @@ function exHtml(c){
   return '<div class="memo exbox"><textarea data-eta rows="6" placeholder="GPT가 준 예문을 그대로 붙여넣으세요.&#10;영어 한 줄, 바로 다음 줄에 한국어 번역"></textarea><div class="expv" data-epv></div><div class="sub" style="margin-top:6px">입력 후 바깥을 누르면 저장돼요 (비우고 누르면 취소)</div></div>';
 }
 function exCount(c){return (c.example?1:0)+(c.others||[]).length}
-function canOpen(c){return exCount(c)>=3||!!(c.hidden||[]).length}
+function canOpen(c){return true}
 function chev(c){return canOpen(c)?'<span class="chev" aria-hidden="true">'+(S.moreEx===c.id?'⌃':'⌄')+'</span>':''}
 function exOpen(c){return canOpen(c)?' data-exmore role="button" aria-label="다른 예문 보기·삭제" style="cursor:pointer"':''}
 function delBtn(x,slot){return slot==null?'':'<button class="small ghost delx" data-exr="'+slot+'" aria-label="예문 바꾸기" title="예문 바꾸기" style="padding:6px 8px;opacity:.4">↻</button>'}
-function emptySlot(slot){return '<div class="ex" style="margin-top:8px;opacity:.6"><div class="en">예문 없음 <button class="small ghost delx" data-exr="'+slot+'" style="opacity:.8;padding:6px 8px">＋ 만들기</button></div></div>'}
+function emptySlot(slot,c){return '<div class="ex"'+(c?exOpen(c):'')+' style="margin-top:8px;opacity:.6"><div class="en">예문 없음 <button class="small ghost delx" data-exr="'+slot+'" style="opacity:.8;padding:6px 8px">＋ 만들기</button>'+(c?chev(c):'')+'</div></div>'}
 function mainDel(c){return c.example?delBtn(c.example,0):''}
-function ex2Html(c){var o=(c.others||[])[0];if(!o||!o.en)return emptySlot(1);return '<div class="ex" style="margin-top:8px"><div class="en">'+esc(o.en)+delBtn(o,1)+'</div>'+(o.ko?'<div class="ko">'+esc(o.ko)+'</div>':'')+'</div>'}
+function ex2Html(c){if(S.moreEx!==c.id)return '';var o=(c.others||[])[0];if(!o||!o.en)return emptySlot(1);return '<div class="ex" style="margin-top:8px"><div class="en">'+esc(o.en)+delBtn(o,1)+'</div>'+(o.ko?'<div class="ko">'+esc(o.ko)+'</div>':'')+'</div>'}
 function hidBox(c){
   if(c.example||!(c.hidden||[]).length)return '';
   return '<div class="ex"'+exOpen(c)+' style="cursor:pointer;opacity:.7"><div class="ko">삭제한 예문 '+c.hidden.length+'개'+chev(c)+'</div></div>'+moreList(c);
@@ -657,7 +657,7 @@ function itemInner(c,i){
     +'<div><span class="expr'+(c.difficulty>0?' d'+c.difficulty:'')+'" style="font-size:1.3rem">'+esc(c.text)+'</span> <button class="small ghost" data-say="'+i+'" aria-label="발음 듣기">🔊</button></div>'
     +'<div style="margin-top:2px">'+(c.meaning?esc(c.meaning):'<span class="sub">(뜻이 비어 있어요)</span>')+'</div>'
     +(c.usage?'<div class="sub">'+esc(c.usage)+'</div>':'')
-    +(ex&&ex.en?'<div class="ex" style="margin-top:8px"'+exOpen(c)+'><div class="en">'+esc(ex.en)+mainDel(c)+(ex.ko?'':chev(c))+'</div>'+(ex.ko?'<div class="ko">'+esc(ex.ko)+chev(c)+'</div>':'')+'</div>'+ex2Html(c)+moreList(c):emptySlot(0)+emptySlot(1)+hidBox(c))
+    +(ex&&ex.en?'<div class="ex" style="margin-top:8px"'+exOpen(c)+'><div class="en">'+esc(ex.en)+mainDel(c)+(ex.ko?'':chev(c))+'</div>'+(ex.ko?'<div class="ko">'+esc(ex.ko)+chev(c)+'</div>':'')+'</div>'+ex2Html(c)+moreList(c):emptySlot(0,c)+ex2Html(c)+hidBox(c))
     +(ctx?'<div class="ctx"><div class="src">원본 대사'+(ctx.source?' · '+esc(ctx.source):'')+'</div>'+esc(ctx.context)+'</div>':'')
     +actsRow(c,'<button class="small ghost" data-hold="'+i+'" style="margin-left:auto">'+(c.held?'보류 해제':'보류')+'</button>',true)+memoHtml(c)+memoEditHtml(c)+exHtml(c);
 }
@@ -773,7 +773,7 @@ function renderCard(){
     html+='<hr style="border:none;border-top:1px solid var(--line);margin:16px 0">';
     html+='<div><span class="expr'+(c.difficulty>0?' d'+c.difficulty:'')+'">'+esc(c.text)+'</span> <button class="small ghost" id="spk" title="발음 듣기 (P)">🔊</button></div>';
     if(ex&&ex.en)html+='<div class="ex"'+exOpen(c)+'><div class="en">'+esc(ex.en)+' <button class="small ghost" id="spk2">🔊</button>'+mainDel(c)+(ex.ko?'':chev(c))+'</div></div>'+ex2Html(c)+moreList(c);
-    if(!ex||!ex.en)html+=emptySlot(0)+emptySlot(1)+hidBox(c);
+    if(!ex||!ex.en)html+=emptySlot(0,c)+ex2Html(c)+hidBox(c);
     c.occurrences.filter(function(o){return o.context}).forEach(function(o){
       html+='<div class="ctx"><div class="src">원본 대사'+(o.source?' · '+esc(o.source):'')+'</div>'+esc(o.context)+'</div>';
     });
