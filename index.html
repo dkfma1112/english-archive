@@ -324,7 +324,7 @@ function showStart(){try{dropHeld()}catch(e){}if(typeof warmUp==="function"&&S.s
     +'<div class="fv ln" id="rowC"><span class="lb">개수별</span><div class="seg" style="flex:0 0 auto">'+[30,50].map(function(n){return '<button type="button" data-cp="'+n+'">'+n+'</button>'}).join('')+'</div><input id="rcnt" type="range" min="5" max="300" step="5" value="50" aria-label="최근 몇 개"><b id="rcv" style="min-width:2.6em;text-align:right">50개</b></div>'
     +'<div class="fv" style="display:flex;align-items:center;gap:10px"><span class="lb" style="margin:0;white-space:nowrap">출처</span>'+'<select id="rsrc" style="flex:1;min-width:0;font:inherit;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--card,#fff);color:inherit">'+[['all','전체']].concat(srcs.slice().reverse().map(function(n){return [n,n]})).concat([['__none','출처 없음']]).map(function(o){return '<option value="'+esc(o[0])+'">'+esc(o[1])+'</option>'}).join('')+'</select>'+'</div>'
     +'<div class="fv ln"><span class="lb">순서</span>'+segHtml('rsort',[['recent','최신순'],['difficulty','어려운 순'],['random','무작위']],'recent')+'</div>'
-    +'<div class="field"><label for="rkn">이미 아는 표현 제외</label><input id="rkn" type="checkbox" checked style="width:auto"></div>'
+    +'<div class="field" style="display:flex;align-items:center;justify-content:space-between;gap:12px"><label for="rnw" style="margin:0;display:flex;align-items:center;gap:6px;white-space:nowrap"><input id="rnw" type="checkbox" style="width:auto">새 단어만</label><label for="rkn" id="rknl" style="margin:0;display:flex;align-items:center;gap:6px;white-space:nowrap"><input id="rkn" type="checkbox" checked style="width:auto">이미 아는 표현 제외</label></div>'
     +'<div class="row one"><button id="rlist" class="tint">목록으로 보기</button><button id="rgo" class="primary">카드로 복습</button></div>'
     +'<details id="stx" style="margin-top:12px"><summary style="cursor:pointer;color:var(--muted)">📊 통계</summary><div id="stxb" class="sub" style="margin-top:8px"></div></details>'
     +'</div>';
@@ -371,7 +371,7 @@ function showStart(){try{dropHeld()}catch(e){}if(typeof warmUp==="function"&&S.s
   $('rds').oninput=function(){setDays($('rds').value);setMode('days')};
   $('rcnt').oninput=function(){setCount($('rcnt').value);setMode('count')};
   [].forEach.call(document.querySelectorAll('[data-cp]'),function(b){b.onclick=function(){setCount(b.dataset.cp);setMode('count')}});
-  $('rsrc').addEventListener('change',updInfo);$('rkn').addEventListener('change',updInfo);
+  $('rsrc').addEventListener('change',updInfo);$('rkn').addEventListener('change',updInfo);$('rnw').addEventListener('change',function(){dimKn();updInfo()});
   setCount(50);setDays(7);setMode('days');$('main').insertAdjacentHTML('beforeend','<p class="sub" style="text-align:center;margin:14px 0">☰ 오늘 목록 · ↶ 되돌리기 · ⏳ 동기화 대기</p>');(function(){var d=new Date(),m=new Date(d.getFullYear(),d.getMonth(),d.getDate()),f=Math.max((d-m)/864e5,.0001);api('recentCount',{days:f,excludeKnown:false,source:'all'}).then(function(r){var e=$('rtoday');if(e&&r&&r.n!=null)e.textContent='오늘 +'+r.n}).catch(function(){})})();$('rinfo_t').onclick=function(){$('rhelp').classList.toggle('hidden')};$('ptog').onclick=function(){$('pbox').classList.toggle('hidden')};
   $('pre').onchange=function(){var f=loadPresets()[$('pre').value];if(f){applyRecent(f);$('pname').value=$('pre').value}};
   $('psave').onclick=function(){var n=$('pname').value.trim();if(!n)return toast('이름을 적어 주세요');var p=loadPresets();p[n]=readRecent();if(savePresets(p)){toast('저장했어요');showStart();applyRecent(p[n]);$('pre').value=n;$('pname').value=n}};
@@ -382,10 +382,11 @@ function showStart(){try{dropHeld()}catch(e){}if(typeof warmUp==="function"&&S.s
 var RMODE='days',RINF=0,RTK=0;
 function setMode(m){RMODE=m;var a=$('rowD'),b=$('rowC');if(a)a.classList.toggle('off',m!=='days');if(b)b.classList.toggle('off',m!=='count');updInfo()}
 function setDays(n){n=Math.max(1,Math.min(60,Math.round(Number(n))||7));$('rds').value=n;$('rdv').textContent=n+'일'}
-function updInfo(){clearTimeout(RINF);var el=$('rinfo');if(!el)return;if(RMODE!=='days'){el.textContent='';return}var d=Number($('rds').value),tk=++RTK;el.textContent=d+'일 → 세는 중…';RINF=setTimeout(function(){api('recentCount',{days:d,source:getSeg('rsrc'),excludeKnown:$('rkn').checked}).then(function(r){if(tk===RTK&&$('rinfo'))$('rinfo').textContent=d+'일 → '+(r&&r.n!=null?r.n+'개':'')}).catch(function(){if(tk===RTK&&$('rinfo'))$('rinfo').textContent=''})},350)}
-function readRecent(){return{scope:RMODE==='count'?'count':String(Math.max(1,Math.min(60,Number($('rds').value)||7))),count:clamp5($('rcnt').value,5,300),source:getSeg('rsrc'),sort:getSeg('rsort'),excludeKnown:$('rkn').checked}}
+function updInfo(){clearTimeout(RINF);var el=$('rinfo');if(!el)return;if(RMODE!=='days'){el.textContent='';return}var d=Number($('rds').value),tk=++RTK;el.textContent=d+'일 → 세는 중…';RINF=setTimeout(function(){api('recentCount',{days:d,source:getSeg('rsrc'),excludeKnown:$('rkn').checked,newOnly:$('rnw').checked}).then(function(r){if(tk===RTK&&$('rinfo'))$('rinfo').textContent=d+'일 → '+(r&&r.n!=null?r.n+'개':'')}).catch(function(){if(tk===RTK&&$('rinfo'))$('rinfo').textContent=''})},350)}
+function dimKn(){var on=$('rnw').checked;$('rknl').style.opacity=on?.4:1;$('rkn').disabled=on}
+function readRecent(){return{scope:RMODE==='count'?'count':String(Math.max(1,Math.min(60,Number($('rds').value)||7))),count:clamp5($('rcnt').value,5,300),source:getSeg('rsrc'),sort:getSeg('rsort'),excludeKnown:$('rkn').checked,newOnly:$('rnw').checked}}
 function applyRecent(f){
-  setSeg('rsrc',f.source);setSeg('rsort',f.sort);setCount(clamp5(f.count,5,300));$('rkn').checked=f.excludeKnown!==false;
+  setSeg('rsrc',f.source);setSeg('rsort',f.sort);setCount(clamp5(f.count,5,300));$('rkn').checked=f.excludeKnown!==false;$('rnw').checked=!!f.newOnly;dimKn();
   if(f.scope==='count')setMode('count');else{setDays(f.scope);setMode('days')}
 }
 
@@ -891,7 +892,7 @@ function start(fresh,view){
 function startRecent(view){
   var f=readRecent();
   try{localStorage.setItem('ea_recent_last',JSON.stringify(f))}catch(e){}
-  var o={count:f.scope==='count'?f.count:1000,days:f.scope==='count'?0:Number(f.scope),sort:f.sort,excludeKnown:f.excludeKnown,source:f.source};
+  var o={count:f.scope==='count'?f.count:1000,days:f.scope==='count'?0:Number(f.scope),sort:f.sort,excludeKnown:f.excludeKnown,newOnly:f.newOnly,source:f.source};
   $('main').innerHTML='<div class="card center">불러오는 중…</div>';
   api('recent',o).then(function(r){begin(r,'recent',view)}).catch(fail);
 }
