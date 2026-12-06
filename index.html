@@ -80,6 +80,11 @@
   .gptp .qrow{display:flex;gap:8px}
   .gptp input{flex:1;min-width:0;font:inherit;padding:8px;border:1px solid var(--line);border-radius:8px}
   .fv{padding:10px 0;border-bottom:1px solid var(--line)}
+  .fv.ln{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+  .fv.ln>.lb{margin:0;white-space:nowrap}
+  .fv.ln .seg{flex:1;min-width:0;flex-wrap:nowrap;gap:4px}
+  .fv.ln .seg button{flex:1;min-width:0;padding:0 4px;font-size:.85rem;white-space:nowrap}
+  .fv.ln>#rdays{flex:0 0 100%}
   .fv>label,.fv>.lb{display:block;margin-bottom:6px}
   .seg{display:flex;flex-wrap:wrap;gap:6px}
   .seg button{min-height:38px;padding:0 12px;font-size:.9rem}
@@ -314,13 +319,12 @@ function showStart(){try{dropHeld()}catch(e){}if(typeof warmUp==="function"&&S.s
     +'<div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><div class="meaning">최근 등록 단어</div><button type="button" id="ptog" class="small" style="flex:none;margin-bottom:6px">설정 저장</button></div>'
     +'<div id="pbox" class="hidden" style="padding:10px 12px;margin-bottom:8px;border:1px solid var(--line);border-radius:12px"><div class="field" style="margin-top:0"><label for="pre">저장한 설정</label><select id="pre"><option value="">선택…</option>'+Object.keys(pre).map(function(n){return opt(n,n)}).join('')+'</select></div><div class="row" style="margin-top:10px"><input id="pname" placeholder="설정 이름" style="flex:1;font:inherit;padding:8px;border:1px solid var(--line);border-radius:8px;min-width:0"><button id="psave" class="small">저장</button><button id="pdel" class="small ghost">삭제</button></div></div>'
     +'<p class="sub">가장 최근에 등록한 표현부터 골라서 봐요. 날짜가 없는 옛 자료는 날짜가 있는 표현 뒤에 에피소드 순으로 이어져요.</p>'
-    +'<div class="fv"><span class="lb">범위</span>'+segHtml('rscope',[['count','개수'],['7','7일'],['14','14일'],['30','30일']],'count')+'<p id="rdays" class="sub hidden" style="margin:6px 0 0">최근 며칠 기준이에요. 날짜가 기록된 표현만 대상이에요.</p></div>'
+    +'<div class="fv ln"><span class="lb">범위</span>'+segHtml('rscope',[['count','개수'],['7','7일'],['14','14일'],['30','30일']],'count')+'<p id="rdays" class="sub hidden" style="margin:6px 0 0">최근 며칠 기준이에요. 날짜가 기록된 표현만 대상이에요.</p></div>'
     +'<div class="fv" id="rcw"><span class="lb">개수 <b id="rcv">50개</b></span><div class="seg">'+[10,30,50,100].map(function(n){return '<button type="button" data-cp="'+n+'">'+n+'</button>'}).join('')+'</div><input id="rcnt" type="range" min="5" max="1000" step="5" value="50"></div>'
     +'<div class="fv" style="display:flex;align-items:center;gap:10px"><span class="lb" style="margin:0;white-space:nowrap">출처</span>'+'<select id="rsrc" style="flex:1;min-width:0;font:inherit;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--card,#fff);color:inherit">'+[['all','전체']].concat(srcs.slice().reverse().map(function(n){return [n,n]})).concat([['__none','출처 없음']]).map(function(o){return '<option value="'+esc(o[0])+'">'+esc(o[1])+'</option>'}).join('')+'</select>'+'</div>'
-    +'<div class="fv"><span class="lb">순서</span>'+segHtml('rsort',[['recent','최신순'],['difficulty','어려운 것 먼저'],['random','무작위']],'recent')+'</div>'
+    +'<div class="fv ln"><span class="lb">순서</span>'+segHtml('rsort',[['recent','최신순'],['difficulty','어려운 것 먼저'],['random','무작위']],'recent')+'</div>'
     +'<div class="field"><label for="rkn">이미 아는 표현 제외</label><input id="rkn" type="checkbox" checked style="width:auto"></div>'
     +'<div class="row one"><button id="rlist" class="tint">목록으로 보기</button><button id="rgo" class="primary">카드로 복습</button></div>'
-    +'<div class="row"><button id="rfill" class="small ghost">✨ 예문 없는 표현 채우기</button></div>'
     +'<details id="stx" style="margin-top:12px"><summary style="cursor:pointer;color:var(--muted)">📊 통계</summary><div id="stxb" class="sub" style="margin-top:8px"></div></details>'
     +'</div>';
   ['tgt','rat','rpc'].forEach(function(id){
@@ -361,7 +365,6 @@ function showStart(){try{dropHeld()}catch(e){}if(typeof warmUp==="function"&&S.s
   })();
   $('rlist').onclick=function(){startRecent('list')};
   $('rgo').onclick=function(){startRecent()};
-  $('rfill').onclick=function(){fillMissing($('rfill'))};
   $('stx').ontoggle=function(){if($('stx').open)loadStats()};
   bindSeg('rscope',syncScope);bindSeg('rsrc');bindSeg('rsort');
   $('rcnt').oninput=function(){setCount($('rcnt').value)};
