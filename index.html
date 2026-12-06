@@ -309,13 +309,12 @@ function showStart(){try{dropHeld()}catch(e){}if(typeof warmUp==="function"&&S.s
   $('main').innerHTML=''
     +'<div class="card addcard" id="ytCard" style="margin-top:14px"><label for="ytIn" style="display:block;font-weight:600">▶ 유튜브에서 가져오기</label><div class="row" style="margin-top:6px"><input id="ytIn" type="text" placeholder="유튜브 링크 붙여넣기" style="flex:1;min-width:0"><button id="ytGo" class="primary" style="flex:0 0 auto">가져오기</button></div><div id="ytOut"></div></div>'
     +'<div class="card" style="margin-top:14px">'
-    +'<div class="meaning">오늘의 복습</div>'
+    +'<div class="meaning" style="display:flex;align-items:baseline;justify-content:space-between"><span>오늘의 복습</span><button id="fresh" class="ghost small" style="font-size:12px;padding:2px 8px;opacity:.55;min-height:0;border:0">↻ 새로</button></div>'
     +'<p class="sub">밀린 복습이 많아도 오늘 목표만큼만 골라서 보여줘요.</p>'
     +'<div class="field nf"><label for="tgt">하루 목표</label><input id="tgt_s" class="sl" type="range" min="5" max="100" step="5" value="'+t+'" aria-label="하루 목표 조절"><input id="tgt" class="nb" type="number" inputmode="numeric" min="5" max="100" step="5" value="'+t+'"><span class="un">개</span></div>'
     +'<div class="field nf"><label for="rat">새 표현 비율</label><input id="rat_s" class="sl" type="range" min="0" max="100" step="5" value="'+r+'" aria-label="새 표현 비율 조절"><input id="rat" class="nb" type="number" inputmode="numeric" min="0" max="100" step="5" value="'+r+'"><span class="un">%</span></div>'
     +'<div class="field nf"><label for="rpc">최근 등록 비중</label><input id="rpc_s" class="sl" type="range" min="0" max="100" step="5" value="'+0+'" aria-label="최근 등록 비중 조절"><input id="rpc" class="nb" type="number" inputmode="numeric" min="0" max="100" step="5" value="'+0+'"><span class="un">%</span></div>'
     +'<div class="row one"><button id="list" class="tint">오늘의 단어</button><button id="go" class="primary">카드로 복습</button></div>'
-    +'<div class="row"><button id="fresh" class="ghost small">오늘 세션 새로 만들기</button></div>'
     +'</div>'
     +'<div class="card" style="margin-top:14px">'
     +'<div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><div class="meaning">최근 등록 단어</div><button type="button" id="ptog" class="small" style="flex:none;margin-bottom:6px">설정 저장</button></div>'
@@ -336,7 +335,7 @@ function showStart(){try{dropHeld()}catch(e){}if(typeof warmUp==="function"&&S.s
   });
   $('go').onclick=function(){start(false)};
   $('list').onclick=function(){start(false,'list')};
-  $('fresh').onclick=function(){start(true)};
+  $('fresh').onclick=function(){if(confirm('오늘 세션을 새로 만들까요?'))start(true)};
   (function(){var inp=$('ytIn'),go=$('ytGo'),YT=window.YT=window.YT||{busy:false,items:[],meta:null,m:'',done:''};function G(b){var g=$('ytGo');if(g)g.disabled=b}function O(){return $('ytOut')}
     function msg(t){YT.m=t;YT.done='';var o=O();if(o)o.innerHTML='<p class="sub">'+esc(t)+'</p>'}
     function callRetry(n,args,tries){return api.apply(null,[n].concat(args)).then(function(r){if((!r||!r.ok)&&tries>1&&r&&r.error&&/응답|붐벼|HTTP 5/.test(r.error))return callRetry(n,args,tries-1);return r}).catch(function(e){if(tries<=1)throw e;return new Promise(function(ok){function f(){setTimeout(function(){ok(callRetry(n,args,tries-1))},1500)}if(document.hidden){document.addEventListener('visibilitychange',function h(){if(!document.hidden){document.removeEventListener('visibilitychange',h);f()}})}else f()})})}
