@@ -165,8 +165,8 @@
   <header>
     <h1 id="home" role="button" tabindex="0" title="처음으로" aria-label="English Archive"><img src="icon-192.png" alt="" class="logo"></h1>
     <span id="sync" class="badge hidden"></span>
-    <button id="btnList" class="small hidden" title="오늘 목록">☰ 목록</button>
-    <button id="btnUndo" class="small hidden" title="되돌리기 (Z)">↶ 되돌리기</button>
+    <button id="btnList" class="small hidden" title="오늘 목록">☰</button>
+    <button id="btnUndo" class="small hidden" title="되돌리기 (Z)" aria-label="되돌리기">↶</button>
     <button id="btnHide" class="small hidden" title="영어 가리기" aria-label="영어 가리기"></button>
     <button id="btnAdd" class="small" title="단어 추가" aria-label="단어 추가">＋</button>
   </header>
@@ -256,7 +256,7 @@ function speak(text){
 function renderSync(){
   var b=$('sync'),n=S.pending.length;
   if(!n){b.classList.add('hidden');return}
-  b.classList.remove('hidden');b.classList.add('warn');b.textContent='동기화 대기 '+n;
+  b.classList.remove('hidden');b.classList.add('warn');b.textContent='⏳'+n;b.title='동기화 대기 '+n+'개';
 }
 function flush(){
   if(S.flushing||!S.pending.length){renderSync();return Promise.resolve()}
@@ -372,7 +372,7 @@ function showStart(){try{dropHeld()}catch(e){}if(typeof warmUp==="function"&&S.s
   $('rcnt').oninput=function(){setCount($('rcnt').value);setMode('count')};
   [].forEach.call(document.querySelectorAll('[data-cp]'),function(b){b.onclick=function(){setCount(b.dataset.cp);setMode('count')}});
   $('rsrc').addEventListener('change',updInfo);$('rkn').addEventListener('change',updInfo);
-  setCount(50);setDays(7);setMode('days');$('rinfo_t').onclick=function(){$('rhelp').classList.toggle('hidden')};$('ptog').onclick=function(){$('pbox').classList.toggle('hidden')};
+  setCount(50);setDays(7);setMode('days');$('main').insertAdjacentHTML('beforeend','<p class="sub" style="text-align:center;margin:14px 0">☰ 오늘 목록 · ↶ 되돌리기 · ⏳ 동기화 대기</p>');$('rinfo_t').onclick=function(){$('rhelp').classList.toggle('hidden')};$('ptog').onclick=function(){$('pbox').classList.toggle('hidden')};
   $('pre').onchange=function(){var f=loadPresets()[$('pre').value];if(f){applyRecent(f);$('pname').value=$('pre').value}};
   $('psave').onclick=function(){var n=$('pname').value.trim();if(!n)return toast('이름을 적어 주세요');var p=loadPresets();p[n]=readRecent();if(savePresets(p)){toast('저장했어요');showStart();applyRecent(p[n]);$('pre').value=n;$('pname').value=n}};
   $('pdel').onclick=function(){var n=$('pre').value;if(!n)return;var p=loadPresets();delete p[n];savePresets(p);toast('삭제했어요');showStart()};
