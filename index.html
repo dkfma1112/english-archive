@@ -294,7 +294,7 @@ function setSeg(id,v){
 function bindSeg(id,cb){if($(id).tagName==='SELECT'){$(id).onchange=function(){if(cb)cb()};return}[].forEach.call($(id).querySelectorAll('button'),function(b){b.onclick=function(){if(b.disabled)return;setSeg(id,b.dataset.v);if(cb)cb()}})}
 function setCount(n){$('rcnt').value=n;$('rcv').textContent=n+'개';[].forEach.call(document.querySelectorAll('[data-cp]'),function(b){b.classList.toggle('on',Number(b.dataset.cp)===Number(n))})}
 
-function showStart(){if(typeof warmUp==="function"&&S.settings)warmUp();
+function showStart(){try{dropHeld()}catch(e){}if(typeof warmUp==="function"&&S.settings)warmUp();
   S.cur=null;S.view='start';try{localStorage.removeItem(RS_KEY)}catch(e){}$('bar').style.width='0';$('btnUndo').classList.add('hidden');$('btnList').classList.add('hidden');$('btnHide').classList.add('hidden');
   var t=S.settings.daily_target||30,r=S.settings.new_item_ratio_percent;if(r===undefined)r=20;
   var srcs=(S.settings._sources||[]),pre=loadPresets();
@@ -804,6 +804,7 @@ window.addEventListener('popstate',function(){if(!$('lkW').classList.contains('h
 })();
 
 function itemInner(c,i){
+  if(S.gone&&S.gone[c.id])return goneHtml(c);
   if(isHid(c))return itemHidden(c,i);
   var ex=c.example,ctx=c.occurrences.filter(function(o){return o.context&&o.context!==c.text})[0];
   return '<div class="tags">'+(c.held?'<span class="tag" style="background:var(--unsure-bg);color:var(--unsure)">보류</span>':'')+(c.isNew?'<span class="tag">새 표현</span>':'')+srcLbl(c)+dots(c)+'</div>'
@@ -812,14 +813,15 @@ function itemInner(c,i){
     +(c.usage?'<div class="sub">'+esc(c.usage)+'</div>':'')
     +(ex&&ex.en?'<div class="ex" style="margin-top:8px"'+exOpen(c)+'><div class="en">'+esc(ex.en)+mainDel(c)+(ex.ko?'':chev(c))+'</div>'+(ex.ko?'<div class="ko">'+esc(ex.ko)+chev(c)+'</div>':'')+'</div>'+ex2Html(c)+moreList(c):emptySlot(0,c)+ex2Html(c)+hidBox(c))
     +(ctx?'<div class="ctx"><div class="src">원본 대사'+(ctx.source?' · '+esc(ctx.source):'')+'</div>'+esc(ctx.context)+'</div>':'')
-    +actsRow(c,(i==='lk'?'':'<button class="small ghost" data-link="'+i+'" style="margin-left:auto">🔗'+(c.ln>1?' '+(c.ln-1):'')+'</button>')+'<button class="small ghost" data-hold="'+i+'"'+(i==='lk'?' style="margin-left:auto"':'')+'>'+(c.held?'보류 해제':'보류')+'</button>',true)+memoHtml(c)+memoEditHtml(c)+exHtml(c);
+    +actsRow(c,(i==='lk'?'':'<button class="small ghost" data-link="'+i+'" style="margin-left:auto">🔗'+(c.ln>1?' '+(c.ln-1):'')+'</button>')+'<button class="small ghost" data-hold="'+i+'"'+(i==='lk'?' style="margin-left:auto"':'')+'>'+'보류'+'</button>',true)+memoHtml(c)+memoEditHtml(c)+exHtml(c);
 }
 function bindItem(el,c){
   var q=S.listItems;
+  if(S.gone&&S.gone[c.id]){var ub=el.querySelector('[data-undo]');if(ub)ub.onclick=function(){holdUndo(c)};return}
   var sy=el.querySelector('[data-say]'),hd=el.querySelector('[data-hold]');
   sy.onclick=function(){speak(c.text)};
   if(isHid(c)){var pk=el.querySelector('[data-peek]');pk.onclick=function(){S.peek[c.id]=true;refreshItem(c.id)};bindDiff(el,c);return}
-  hd.onclick=function(){toggleHold(c)};
+  hd.onclick=function(){holdDelete(c)};
   var lkb=el.querySelector('[data-link]');if(lkb)lkb.onclick=function(){lkOpen(c)};
   bindDiff(el,c);bindGpt(el,c);bindMemo(el,c);bindExample(el,c);bindMore(el,c);
 }
@@ -833,7 +835,7 @@ function showList(){
   var seen={},q=[];S.queue.forEach(function(c){if(!seen[c.id]){seen[c.id]=true;q.push(c)}});S.listItems=q;
   var title=S.mode==='recent'?'최근 등록 단어 '+q.length+'개':'오늘 볼 단어 '+q.length+'개';
   var html='<div class="card"><div class="meaning">'+title+'</div>'
-    +'<p class="sub">미리 훑어보는 화면이에요. 여기서는 복습 기록이 남지 않아요. 난이도와 보류만 바꿀 수 있어요.</p>'
+    +'<p class="sub">미리 훑어보는 화면이에요. 여기서는 복습 기록이 남지 않아요. 난이도와 보류(삭제)만 바꿀 수 있어요.</p>'
     +'<input id="lq" type="search" placeholder="목록에서 검색 (표현 · 뜻 · 예문)" style="width:100%;font:inherit;padding:10px;border:1px solid var(--line);border-radius:10px;margin-top:6px"><p id="lqc" class="sub hidden" style="margin:6px 0 0"></p>'
     +'<div class="row"><button id="lgo" class="primary">카드로 복습 시작</button></div></div>';
   q.forEach(function(c,i){html+='<div id="li_'+i+'" class="card" style="margin-top:10px;padding:14px 16px'+(c.held?';opacity:.55':'')+'">'+itemInner(c,i)+'</div>'});
@@ -898,18 +900,22 @@ function setDiff(c,lvl){
   }).then(function(){if(S.view==='list')refreshItem(id);else if(S.cur&&S.cur.id===id&&S.view==='card')renderCard()});
   if(S.view==='card'&&S.cur)renderCard();else refreshItem(id);
 }
-function toggleHold(c){
-  var id=c.id,wasHeld=!!c.held,to=wasHeld?(c.lc&&c.lc!=='on_hold'?c.lc:(c.isNew?'unseen':'learning')):'on_hold';
-  applyCard(id,function(x){x.held=!wasHeld});refreshItem(id);
-  toast(to==='on_hold'?'보류했어요. 복습에서 빠져요':'보류를 풀었어요');
-  function revert(m){applyCard(id,function(x){x.held=wasHeld});refreshItem(id);toast(m)}
+function goneHtml(c){var t=String(c.text||'').replace(/\[[^\]]*\]/g,'');return '<div style="display:flex;align-items:center;gap:10px"><div style="flex:1;min-width:0"><b>'+esc(t)+'</b><div class="sub">보류했어요 · 이 페이지를 나가면 완전히 지워져요</div></div><button class="small" data-undo>되돌리기</button></div>'}
+function bumpLn(lg,d){if(!lg)return;function f(x){if(x&&x.lg===lg&&x.ln)x.ln=Math.max(0,x.ln+d)}S.queue.forEach(f);(S.listItems||[]).forEach(f);if(typeof LK!=='undefined'){(LK.cards||[]).forEach(f);f(LK.cur)}}
+function holdDelete(c){
+  var id=c.id;S.gone=S.gone||{};S.srv=S.srv||{};S.gone[id]=1;
+  applyCard(id,function(x){x.held=true});bumpLn(c.lg,-1);refreshItem(id);
   S.dq[id]=(S.dq[id]||Promise.resolve()).then(function(){
-    return api('setLifecycle',id,to,S.ev[id]).then(function(r){
-      if(r&&r.ok)S.ev[id]=r.version;
-      else if(r&&r.conflict){S.ev[id]=r.version;revert('다른 곳에서 바뀌었어요. 다시 눌러 주세요')}
-      else revert('저장하지 못했어요');
-    }).catch(function(){revert('저장하지 못했어요. 연결을 확인해 주세요')});
-  });
+    if(!S.gone[id])return;
+    return api('removeExpression',id).then(function(r){if(!(r&&r.ok))throw new Error('x');S.srv[id]=1})
+  }).catch(function(){delete S.gone[id];applyCard(id,function(x){x.held=false});bumpLn(c.lg,1);refreshItem(id);toast('저장하지 못했어요. 연결을 확인해 주세요')});
+}
+function holdUndo(c){
+  var id=c.id;delete S.gone[id];applyCard(id,function(x){x.held=false});bumpLn(c.lg,1);refreshItem(id);
+  S.dq[id]=(S.dq[id]||Promise.resolve()).then(function(){
+    if(!S.srv[id])return;
+    return api('restoreExpression',id).then(function(r){if(!(r&&r.ok))throw new Error('x');delete S.srv[id]})
+  }).catch(function(){S.gone[id]=1;applyCard(id,function(x){x.held=true});refreshItem(id);toast('되돌리지 못했어요')});
 }
 
 function next(){
