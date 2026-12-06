@@ -686,7 +686,7 @@ function itemHidden(c,i){
   return '<div class="tags">'+(c.held?'<span class="tag" style="background:var(--unsure-bg);color:var(--unsure)">보류</span>':'')+(c.isNew?'<span class="tag">새 표현</span>':'')+dots(c)+'</div>'
     +'<div style="font-size:1.1rem;font-weight:600;margin-top:2px">'+(c.meaning?esc(c.meaning):'<span class="sub">(뜻이 비어 있어요)</span>')+'</div>'
     +(S.hide&&ex&&ex.ko?'<div class="ex" style="margin-top:8px"><div class="ko" style="margin:0">'+esc(ex.ko)+'</div></div>':'')
-    +'<div class="row" style="margin-top:10px"><button class="small" data-peek="'+i+'">영어 보기</button><button class="small ghost" data-say="'+i+'" aria-label="발음 듣기">🔊</button></div>';
+    +'<div class="row" style="margin-top:10px;justify-content:flex-end"><button class="small ghost" data-say="'+i+'" aria-label="발음 듣기">🔊</button><button class="small" data-peek="'+i+'">영어 보기</button></div>';
 }
 /* ---- linking: bottom sheet with the full cards of the words in one pool ---- */
 var LK={cur:null,cards:[],sel:0,mode:'view',push:false,focusId:null,t:0};
