@@ -1069,7 +1069,16 @@ loadPending();renderSync();
 var purged=false,lastWarm=0;
 function purgeOnce(){if(purged)return;purged=true;api('purgeDeleted').catch(function(){})}
 function warmUp(){if(Date.now()-lastWarm<240000)return;lastWarm=Date.now();api('warm').catch(function(){})}
-if(needSetup())showSetup();else api('settings').then(function(s){S.settings=s||{}}).catch(function(){}).then(function(){showStart();flush();warmUp();purgeOnce();restoreState()});
+/* fast start: draw the start screen from the last settings kept on this phone, then refresh when the server answers */
+var SC_KEY='ea_settings_c',SC0=null;try{SC0=JSON.parse(localStorage.getItem(SC_KEY)||'null')}catch(e){}
+if(needSetup())showSetup();else{
+  if(SC0&&SC0.s&&typeof SC0.s==='object'){S.settings=SC0.s;showStart()}
+  api('settings').then(function(s){S.settings=s||{};try{localStorage.setItem(SC_KEY,JSON.stringify({s:S.settings}))}catch(e){}}).catch(function(){}).then(function(){
+    var shown=SC0&&SC0.s;
+    if(!shown)showStart();
+    else if(S.view==='start'&&JSON.stringify(S.settings)!==JSON.stringify(SC0.s)){var ae=document.activeElement;if(!(ae&&/^(INPUT|SELECT|TEXTAREA)$/.test(ae.tagName)&&$('main').contains(ae)))showStart()}
+    flush();warmUp();purgeOnce();restoreState()});
+}
 if('serviceWorker' in navigator&&location.protocol==='https:'&&!(window.google&&google.script))navigator.serviceWorker.register('sw.js').catch(function(){});
 var AT=null;
 function openAdd(){$('qaCard').classList.remove('hidden');$('qaOut').innerHTML='';$('btnAdd').textContent='×';$('btnAdd').classList.add('on');document.body.classList.add('addopen');$('qaIn').focus()}
