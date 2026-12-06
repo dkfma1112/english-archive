@@ -303,10 +303,11 @@ function bindSeg(id,cb){if($(id).tagName==='SELECT'){$(id).onchange=function(){i
 function setCount(n){$('rcnt').value=n;$('rcv').textContent=n+'개';[].forEach.call(document.querySelectorAll('[data-cp]'),function(b){b.classList.toggle('on',Number(b.dataset.cp)===Number(n))})}
 
 
-/* ===== resume the "recent words" session (list/card position survives leaving to the start screen; reset at midnight) ===== */
+/* ===== resume the "recent words" session (list/card position survives leaving to the start screen; kept until finished, cleared by ✕ or a new pick) ===== */
 var RR_KEY='ea_resume_recent';
 function dayKey(){var d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()}
-function loadRR(){try{var o=JSON.parse(localStorage.getItem(RR_KEY)||'null');if(!o||o.day!==dayKey()||!o.ids||!o.ids.length)return null;return o}catch(e){return null}}
+function loadRR(){try{var o=JSON.parse(localStorage.getItem(RR_KEY)||'null');if(!o||!o.ids||!o.ids.length)return null;return o}catch(e){return null}}
+function ageLbl(day){try{var p=String(day).split('-'),d=new Date(+p[0],+p[1]-1,+p[2]),n=new Date(),t=new Date(n.getFullYear(),n.getMonth(),n.getDate()),k=Math.round((t-d)/864e5);return k<=0?'':k===1?' (어제)':' ('+k+'일 전)'}catch(e){return ''}}
 function clearRR(){try{localStorage.removeItem(RR_KEY)}catch(e){}}
 function saveResume(){
   try{
@@ -332,7 +333,7 @@ var _sr=null;window.addEventListener('scroll',function(){if(S.view!=='list'||S.m
 function showStart(){try{saveResume()}catch(e){}try{dropHeld()}catch(e){}if(typeof warmUp==="function"&&S.settings)warmUp();
   S.cur=null;S.view='start';try{localStorage.removeItem(RS_KEY)}catch(e){}$('bar').style.width='0';$('btnUndo').classList.add('hidden');$('btnList').classList.add('hidden');$('btnHide').classList.add('hidden');
   var t=S.settings.daily_target||30,r=S.settings.new_item_ratio_percent;if(r===undefined)r=20;
-  var srcs=(S.settings._sources||[]),pre=loadPresets();var rr=loadRR(),rrHtml=rr?'<div class="row one" id="rres"><button id="rresume" class="tint">↩ 이어서 보기 · '+(rr.view==="card"?(rr.done+1)+'/'+(rr.done+rr.ids.length)+'번째':'목록 '+rr.ids.length+'개')+'</button><button id="rresx" class="ghost small" style="flex:none" aria-label="이어보기 지우기">✕</button></div>':'';
+  var srcs=(S.settings._sources||[]),pre=loadPresets();var rr=loadRR(),rrHtml=rr?'<div class="row one" id="rres"><button id="rresume" class="tint">↩ 이어서 보기 · '+(rr.view==="card"?(rr.done+1)+'/'+(rr.done+rr.ids.length)+'번째':'목록 '+rr.ids.length+'개')+ageLbl(rr.day)+'</button><button id="rresx" class="ghost small" style="flex:none" aria-label="이어보기 지우기">✕</button></div>':'';
   $('main').innerHTML=''
     +'<div class="card addcard" id="ytCard" style="margin-top:14px"><label for="ytIn" style="display:block;font-weight:600">▶ 유튜브에서 가져오기</label><div class="row" style="margin-top:6px"><input id="ytIn" type="text" placeholder="유튜브 링크 붙여넣기" style="flex:1;min-width:0"><button id="ytGo" class="primary" style="flex:0 0 auto">가져오기</button></div><div id="ytOut"></div></div>'
     +'<div class="card" style="margin-top:14px">'
