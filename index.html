@@ -332,33 +332,34 @@ function showStart(){if(typeof warmUp==="function"&&S.settings)warmUp();
   $('go').onclick=function(){start(false)};
   $('list').onclick=function(){start(false,'list')};
   $('fresh').onclick=function(){start(true)};
-  (function(){var inp=$('ytIn'),go=$('ytGo'),out=$('ytOut'),busy=false,items=[],meta=null;
-    function msg(t){out.innerHTML='<p class="sub">'+esc(t)+'</p>'}
-    function callRetry(n,args,tries){return api.apply(null,[n].concat(args)).then(function(r){if((!r||!r.ok)&&tries>1&&r&&r.error&&/응답|붐벼|HTTP 5/.test(r.error))return callRetry(n,args,tries-1);return r})}
-    function draw(){var h='<div style="margin-top:10px"><b>'+esc(meta.title)+'</b><p class="sub" style="margin:4px 0">후보 '+items.length+'개 · 체크한 것만 저장돼요</p>'
+  (function(){var inp=$('ytIn'),go=$('ytGo'),YT=window.YT=window.YT||{busy:false,items:[],meta:null,m:'',done:''};function G(b){var g=$('ytGo');if(g)g.disabled=b}function O(){return $('ytOut')}
+    function msg(t){YT.m=t;YT.done='';var o=O();if(o)o.innerHTML='<p class="sub">'+esc(t)+'</p>'}
+    function callRetry(n,args,tries){return api.apply(null,[n].concat(args)).then(function(r){if((!r||!r.ok)&&tries>1&&r&&r.error&&/응답|붐벼|HTTP 5/.test(r.error))return callRetry(n,args,tries-1);return r}).catch(function(e){if(tries<=1)throw e;return new Promise(function(ok){function f(){setTimeout(function(){ok(callRetry(n,args,tries-1))},1500)}if(document.hidden){document.addEventListener('visibilitychange',function h(){if(!document.hidden){document.removeEventListener('visibilitychange',h);f()}})}else f()})})}
+    function draw(){var out=O();if(!out)return;var h='<div style="margin-top:10px"><b>'+esc(YT.meta.title)+'</b><p class="sub" style="margin:4px 0">후보 '+YT.items.length+'개 · 체크한 것만 저장돼요</p>'
         +'<div class="row"><button id="ytAll" class="small ghost">전체 선택</button><button id="ytNone" class="small ghost">전체 해제</button></div>';
-      items.forEach(function(x,i){h+='<label style="display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--line,#ddd)"><input type="checkbox" data-i="'+i+'" '+(x.on?'checked':'')+' style="margin-top:4px"><span><b>'+esc(x.expression)+'</b> <span class="sub">'+esc(x.meaning_ko)+'</span>'+(x.example_en?'<br><span class="sub">'+esc(x.example_en)+'</span>':'')+'</span></label>'});
+      YT.items.forEach(function(x,i){h+='<label style="display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--line,#ddd)"><input type="checkbox" data-i="'+i+'" '+(x.on?'checked':'')+' style="margin-top:4px"><span><b>'+esc(x.expression)+'</b> <span class="sub">'+esc(x.meaning_ko)+'</span>'+(x.example_en?'<br><span class="sub">'+esc(x.example_en)+'</span>':'')+'</span></label>'});
       h+='<div class="row"><button id="ytSave" class="primary"></button></div></div>';out.innerHTML=h;
-      function cnt(){var n=items.filter(function(x){return x.on}).length;$('ytSave').textContent=n+'개 저장';$('ytSave').disabled=!n}
+      function cnt(){var n=YT.items.filter(function(x){return x.on}).length;$('ytSave').textContent=n+'개 저장';$('ytSave').disabled=!n}
       cnt();
-      [].forEach.call(out.querySelectorAll('input[type=checkbox]'),function(c){c.onchange=function(){items[+c.getAttribute('data-i')].on=c.checked;cnt()}});
-      $('ytAll').onclick=function(){items.forEach(function(x){x.on=true});draw()};$('ytNone').onclick=function(){items.forEach(function(x){x.on=false});draw()};
-      $('ytSave').onclick=function(){var sel=items.filter(function(x){return x.on});$('ytSave').disabled=true;$('ytSave').textContent='저장하는 중…';
-        api('ytSave',sel.map(function(x){return{expression:x.expression,meaning_ko:x.meaning_ko,example_en:x.example_en,example_ko:x.example_ko}}),{title:meta.title,url:meta.url}).then(function(r){
+      [].forEach.call(out.querySelectorAll('input[type=checkbox]'),function(c){c.onchange=function(){YT.items[+c.getAttribute('data-i')].on=c.checked;cnt()}});
+      $('ytAll').onclick=function(){YT.items.forEach(function(x){x.on=true});draw()};$('ytNone').onclick=function(){YT.items.forEach(function(x){x.on=false});draw()};
+      $('ytSave').onclick=function(){var sel=YT.items.filter(function(x){return x.on});$('ytSave').disabled=true;$('ytSave').textContent='저장하는 중…';
+        api('ytSave',sel.map(function(x){return{expression:x.expression,meaning_ko:x.meaning_ko,example_en:x.example_en,example_ko:x.example_ko}}),{title:YT.meta.title,url:YT.meta.url}).then(function(r){
           if(!r||!r.ok){msg((r&&r.error)||'저장하지 못했어요');return}
-          out.innerHTML='<p style="margin-top:10px"><b>'+r.added+'개 저장했어요</b>'+(r.skipped?' <span class="sub">(이미 있는 '+r.skipped+'개 제외)</span>':'')+'</p><p class="sub">출처: '+esc(r.source)+'</p>';items=[];
+          var dh='<p style="margin-top:10px"><b>'+r.added+'개 저장했어요</b>'+(r.skipped?' <span class="sub">(이미 있는 '+r.skipped+'개 제외)</span>':'')+'</p><p class="sub">출처: '+esc(r.source)+'</p>';YT.done=dh;YT.m='';var o2=O();if(o2)o2.innerHTML=dh;YT.items=[];
         }).catch(function(e){msg(e&&e.message||e)})}}
-    function run(){var v=inp.value.trim();if(!v||busy)return;busy=true;go.disabled=true;items=[];msg('자막 가져오는 중…');
+    function run(){var v=inp.value.trim();if(!v||YT.busy)return;YT.busy=true;G(true);YT.items=[];msg('자막 가져오는 중…');
       callRetry('ytChunks',[v],1).then(function(r){
         if(!r||!r.ok){throw new Error((r&&r.error)||'실패했어요')}
-        meta={title:r.title,url:v,id:r.id};var seen={},fail=0,i=0;
-        function next(){if(i>=r.n)return;msg('표현 고르는 중… ('+(i+1)+'/'+r.n+') · 지금까지 '+items.length+'개');var k=i++;
-          return callRetry('ytExtract',[r.id,k],2).then(function(x){if(x&&x.ok)x.items.forEach(function(d){var key=d.expression.toLowerCase();if(!seen[key]){seen[key]=1;d.on=true;items.push(d)}});else fail++}).catch(function(){fail++}).then(next)}
-        return next().then(function(){busy=false;go.disabled=false;
-          if(!items.length){msg(fail?'표현을 고르지 못했어요. 다시 시도해 주세요':'새로 배울 표현이 없어요');return}
-          draw();if(fail)out.insertAdjacentHTML('afterbegin','<p class="sub">일부 구간('+fail+'개)은 실패했어요. 다시 가져오면 빠진 부분을 채울 수 있어요.</p>')})
-      }).catch(function(e){busy=false;go.disabled=false;msg(e&&e.message||e)})}
-    go.onclick=run;inp.onkeydown=function(e){if(e.key==='Enter')run()};})();
+        YT.meta={title:r.title,url:v,id:r.id};var seen={},fail=0,i=0;
+        function next(){if(i>=r.n)return;msg('표현 고르는 중… ('+(i+1)+'/'+r.n+') · 지금까지 '+YT.items.length+'개');var k=i++;
+          return callRetry('ytExtract',[r.id,k],2).then(function(x){if(x&&x.ok)x.items.forEach(function(d){var key=d.expression.toLowerCase();if(!seen[key]){seen[key]=1;d.on=true;YT.items.push(d)}});else fail++}).catch(function(){fail++}).then(next)}
+        return next().then(function(){YT.busy=false;G(false);
+          if(!YT.items.length){msg(fail?'표현을 고르지 못했어요. 다시 시도해 주세요':'새로 배울 표현이 없어요');return}
+          draw();if(!O())toast('▶ 표현 '+YT.items.length+'개 준비됐어요. 홈에서 확인하세요');if(fail&&O())O().insertAdjacentHTML('afterbegin','<p class="sub">일부 구간('+fail+'개)은 실패했어요. 다시 가져오면 빠진 부분을 채울 수 있어요.</p>')})
+      }).catch(function(e){YT.busy=false;G(false);msg(e&&e.message||e)})}
+    go.onclick=run;inp.onkeydown=function(e){if(e.key==='Enter')run()};if(YT.busy){G(true);msg(YT.m)}else if(YT.items.length&&YT.meta)draw();else if(YT.done&&O())O().innerHTML=YT.done;
+  })();
   $('rlist').onclick=function(){startRecent('list')};
   $('rgo').onclick=function(){startRecent()};
   $('rfill').onclick=function(){fillMissing($('rfill'))};
