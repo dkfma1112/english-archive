@@ -309,12 +309,15 @@ function dayKey(){var d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'
 function loadRR(){try{var o=JSON.parse(localStorage.getItem(RR_KEY)||'null');if(!o||!o.ids||!o.ids.length)return null;return o}catch(e){return null}}
 function ageLbl(day){try{var p=String(day).split('-'),d=new Date(+p[0],+p[1]-1,+p[2]),n=new Date(),t=new Date(n.getFullYear(),n.getMonth(),n.getDate()),k=Math.round((t-d)/864e5);return k<=0?'':k===1?' (어제)':' ('+k+'일 전)'}catch(e){return ''}}
 function clearRR(){try{localStorage.removeItem(RR_KEY)}catch(e){}}
+/* where the list was being read: the first card still on screen */
+function topCard(){var q=S.listItems||[];for(var i=0;i<q.length;i++){var el=$('li_'+i);if(!el||!el.offsetParent)continue;var r=el.getBoundingClientRect();if(r.bottom>120)return{id:q[i].id,off:Math.round(r.top)}}return null}
+function goTop(rs){var t=rs.top,i=-1;if(t)(S.listItems||[]).forEach(function(c,k){if(c.id===t.id)i=k});var el=i>=0?$('li_'+i):null;window.scrollTo(0,el?Math.max(0,Math.round(el.getBoundingClientRect().top+window.scrollY-t.off)):(rs.y||0))}
 function saveResume(){
   try{
     if(S.mode!=='recent'||(S.view!=='list'&&S.view!=='card')||!S.queue||!S.queue.length)return;
     var ids=[],seen={};S.queue.forEach(function(c){if(!seen[c.id]&&!c.held){seen[c.id]=1;ids.push(c.id)}});
     if(!ids.length)return;
-    localStorage.setItem(RR_KEY,JSON.stringify({day:dayKey(),sid:S.session,ids:ids,done:S.done||0,total:S.total||0,counts:S.counts,view:S.view,y:S.view==='list'?Math.round(window.scrollY):0,hide:S.hide?1:0}));
+    localStorage.setItem(RR_KEY,JSON.stringify({day:dayKey(),sid:S.session,ids:ids,done:S.done||0,total:S.total||0,counts:S.counts,view:S.view,y:S.view==='list'?Math.round(window.scrollY):0,top:S.view==='list'?topCard():null,hide:S.hide?1:0}));
   }catch(e){}
 }
 function resumeRecent(){
@@ -323,7 +326,7 @@ function resumeRecent(){
   api('cards',rr.ids).then(function(r){
     var cs=(r&&r.cards)||[];
     if(!cs.length){clearRR();toast('이어볼 카드가 없어요');return showStart()}
-    if(rr.view==='list')S.rs={view:'list',y:rr.y,hide:rr.hide};
+    if(rr.view==='list')S.rs={view:'list',y:rr.y,hide:rr.hide,top:rr.top};
     begin({session_id:rr.sid,cards:cs,total:(rr.done||0)+cs.length,done:rr.done||0,counts:rr.counts},'recent',rr.view==='list'?'list':null);
   }).catch(fail);
 }
@@ -897,8 +900,8 @@ function showList(){
     $('lqc').classList.toggle('hidden',!k);$('lqc').textContent=n?n+'개 찾았어요':'찾는 표현이 없어요';
   };
   $('lback').onclick=function(){S.session=null;showStart()};
-  var ry=(S.rs&&S.rs.view==='list')?S.rs.y:0;S.rs=null;
-  window.scrollTo(0,ry||0);saveState();
+  var rs=(S.rs&&S.rs.view==='list')?S.rs:null;S.rs=null;
+  if(rs)goTop(rs);else window.scrollTo(0,0);saveState();
 }
 
 function begin(r,mode,view){
