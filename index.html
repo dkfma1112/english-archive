@@ -756,14 +756,42 @@ function refreshItemOnly(id){
   S.listItems.forEach(function(c,i){if(c.id===id){var el=$('li_'+i);if(el){el.innerHTML=itemInner(c,i);el.style.opacity=c.held?.55:1;bindItem(el,c)}}});
 }
 function lkLoad(){
+  LK.df=null;
   api('linkGet',LK.cur.id).then(function(r){
     LK.cards=(r&&r.cards)||[];
     LK.cards.forEach(function(x){S.ev[x.id]=x.ev;S.dl[x.id]=x.difficulty;S.rv[x.id]=x.rv});
     var fi=-1;LK.cards.forEach(function(x,i){if(x.id===LK.focusId)fi=i});
     LK.sel=fi>=0?fi:(LK.sel<LK.cards.length?LK.sel:0);LK.focusId=null;
     LK.mode=LK.cards.length?(LK.mode==='add'&&LK.keepAdd?'add':'view'):'add';LK.keepAdd=false;
-    lkSync();lkRender();
+    lkSync();lkRender();lkDiffPeek();
   }).catch(function(e){toast('연결된 단어를 불러오지 못했어요 ('+(e&&e.message||'')+')')});
+}
+function lkDiffHtml(){
+  if(LK.cards.length<1)return '';
+  var n=LK.cards.length+1,d=LK.df;
+  if(d&&d.id===LK.cur.id&&d.n===n&&d.text)return '<div class="card" style="padding:12px 14px;margin-bottom:10px"><div class="sub" style="margin-bottom:4px">AI 차이 설명</div><div style="white-space:pre-wrap;line-height:1.55">'+esc(d.text)+'</div><div class="row" style="margin-top:6px;justify-content:flex-end"><button class="small ghost" id="lkDfRe" type="button">다시 만들기</button></div></div>';
+  return '<div class="row" style="margin-bottom:10px"><button class="tint" id="lkDfMk" type="button">차이 설명 만들기</button></div>';
+}
+function lkDiffRun(mode,btn){
+  var id=LK.cur.id,n=LK.cards.length+1;
+  if(btn){btn.disabled=true;btn.textContent='만드는 중…'}
+  api('linkDiff',id,mode).then(function(r){
+    if(!LK.cur||LK.cur.id!==id)return;
+    if(!r||!r.ok){toast((r&&r.error)||'만들지 못했어요');lkRender();return}
+    LK.df={id:id,n:n,text:r.text||''};lkRender();
+  }).catch(function(e){toast('만들지 못했어요 ('+(e&&e.message||'')+')');lkRender()});
+}
+function lkDiffBind(){
+  var m=$('lkDfMk'),r=$('lkDfRe');
+  if(m)m.onclick=function(){lkDiffRun('make',m)};
+  if(r)r.onclick=function(){if(confirm('설명을 새로 만들까요? 이전 설명은 사라져요.'))lkDiffRun('remake',r)};
+}
+function lkDiffPeek(){
+  if(LK.cards.length<1)return;
+  var id=LK.cur.id,n=LK.cards.length+1;
+  api('linkDiff',id,'peek').then(function(r){
+    if(LK.cur&&LK.cur.id===id&&r&&r.ok&&r.text){LK.df={id:id,n:n,text:r.text};if(LK.mode==='view')lkRender()}
+  }).catch(function(){});
 }
 function lkRender(){
   var c=LK.cur,cards=LK.cards;
@@ -782,9 +810,9 @@ function lkRender(){
   }
   var x=cards[LK.sel];
   if(!x){body.innerHTML='<p class="sub" style="text-align:center;margin-top:24px">불러오는 중…</p>';return}
-  body.innerHTML='<div class="card" id="lkCard" style="padding:14px 16px">'+itemInner(x,'lk')+'</div>'
+  body.innerHTML=lkDiffHtml()+'<div class="card" id="lkCard" style="padding:14px 16px">'+itemInner(x,'lk')+'</div>'
     +'<div class="row" style="margin-top:10px"><button class="small ghost" id="lkRm">'+esc(x.text)+' 묶음에서 빼기</button></div>';
-  bindItem($('lkCard'),x);
+  bindItem($('lkCard'),x);lkDiffBind();
   $('lkRm').onclick=function(){lkRemove(x)};
   body.scrollTop=0;
 }
