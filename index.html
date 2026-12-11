@@ -1059,7 +1059,7 @@ function showEnd(){if(S.mode==='recent')clearRR();
   $('main').innerHTML='<div class="card center"><div class="meaning">오늘 복습 끝!</div>'
     +'<div class="stat"><div><b>'+S.counts.correct+'</b>알았어</div><div><b>'+S.counts.unsure+'</b>애매해</div><div><b>'+S.counts.wrong+'</b>몰랐어</div></div>'
     +'<p class="sub">'+n+'개를 봤어요. 남은 건 내일 이어서 해요.</p>'
-    +'<div class="row"><button id="again" class="primary">더 하기</button></div></div>';
+    +'<div class="row"><button id="again" class="primary">완료!!</button></div></div>';
   $('again').onclick=function(){S.session=null;S.last=null;showStart()};
 }
 
