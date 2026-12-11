@@ -335,7 +335,7 @@ document.addEventListener('visibilitychange',function(){if(document.visibilitySt
 var _sr=null;window.addEventListener('scroll',function(){if(S.view!=='list'||S.mode!=='recent')return;clearTimeout(_sr);_sr=setTimeout(saveResume,400)},{passive:true});
 function showStart(){try{saveResume()}catch(e){}try{dropHeld()}catch(e){}if(typeof warmUp==="function"&&S.settings)warmUp();
   S.cur=null;S.view='start';try{localStorage.removeItem(RS_KEY)}catch(e){}$('bar').style.width='0';$('btnUndo').classList.add('hidden');$('btnList').classList.add('hidden');$('btnHide').classList.add('hidden');
-  var t=S.settings.daily_target||30,r=S.settings.new_item_ratio_percent;if(r===undefined)r=20;
+  var t=S.settings.daily_target||30,r=S.settings.new_item_ratio_percent;if(r===undefined)r=20;var rp0=0;try{var lo=JSON.parse(localStorage.getItem('ea_smart_last')||'null');if(lo){if(lo.t)t=lo.t;if(lo.r!==undefined)r=lo.r;if(lo.p!==undefined)rp0=lo.p}}catch(e){} // last used
   var srcs=(S.settings._sources||[]),pre=loadPresets();var rr=loadRR(),rrHtml=rr?'<div class="row one" id="rres"><button id="rresume" class="tint">↩ 이어서 보기 · '+(rr.view==="card"?(rr.done+1)+'/'+(rr.done+rr.ids.length)+'번째':'목록 '+rr.ids.length+'개')+ageLbl(rr.day)+'</button><button id="rresx" class="ghost small" style="flex:none" aria-label="이어보기 지우기">✕</button></div>':'';
   $('main').innerHTML=''
     +'<div class="card addcard" id="ytCard" style="margin-top:14px"><label for="ytIn" style="display:block;font-weight:600">▶ 유튜브에서 가져오기</label><div class="row" style="margin-top:6px"><input id="ytIn" type="text" placeholder="유튜브 링크 붙여넣기" style="flex:1;min-width:0"><button id="ytGo" class="primary" style="flex:0 0 auto">가져오기</button></div><div id="ytOut"></div></div>'
@@ -344,7 +344,7 @@ function showStart(){try{saveResume()}catch(e){}try{dropHeld()}catch(e){}if(type
     +'<p class="sub">밀린 복습이 많아도 오늘 목표만큼만 골라서 보여줘요.</p>'
     +'<div class="field nf"><label for="tgt">하루 목표</label><input id="tgt_s" class="sl" type="range" min="5" max="100" step="5" value="'+t+'" aria-label="하루 목표 조절"><input id="tgt" class="nb" type="number" inputmode="numeric" min="5" max="100" step="5" value="'+t+'"><span class="un">개</span></div>'
     +'<div class="field nf"><label for="rat">새 표현 비율</label><input id="rat_s" class="sl" type="range" min="0" max="100" step="5" value="'+r+'" aria-label="새 표현 비율 조절"><input id="rat" class="nb" type="number" inputmode="numeric" min="0" max="100" step="5" value="'+r+'"><span class="un">%</span></div>'
-    +'<div class="field nf"><label for="rpc">최근 등록 비중</label><input id="rpc_s" class="sl" type="range" min="0" max="100" step="5" value="'+0+'" aria-label="최근 등록 비중 조절"><input id="rpc" class="nb" type="number" inputmode="numeric" min="0" max="100" step="5" value="'+0+'"><span class="un">%</span></div>'
+    +'<div class="field nf"><label for="rpc">최근 등록 비중</label><input id="rpc_s" class="sl" type="range" min="0" max="100" step="5" value="'+rp0+'" aria-label="최근 등록 비중 조절"><input id="rpc" class="nb" type="number" inputmode="numeric" min="0" max="100" step="5" value="'+rp0+'"><span class="un">%</span></div>'
     +'<div class="row one"><button id="list" class="tint">오늘의 단어</button><button id="go" class="primary">카드로 복습</button></div>'
     +'</div>'
     +'<div class="card" style="margin-top:14px">'
@@ -919,6 +919,7 @@ function fail(e){
 }
 function start(fresh,view){
   var tg=clamp5($('tgt').value,5,100),ra=clamp5($('rat').value,0,100),rp=clamp5($('rpc').value,0,100);
+  try{localStorage.setItem('ea_smart_last',JSON.stringify({t:tg,r:ra,p:rp}))}catch(e){}
   $('main').innerHTML='<div class="card center">불러오는 중…</div>';
   api('start',{target:tg,ratioPct:ra,recentPct:rp,fresh:!!fresh}).then(function(r){begin(r,'smart',view)}).catch(fail);
 }
