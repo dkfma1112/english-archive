@@ -107,7 +107,7 @@
   .acts .ic{padding:0 11px;font-size:1rem}
   .row.one{flex-wrap:nowrap;gap:6px}
   .row.one button{flex:1;min-width:0;padding:0 2px;font-size:.88rem;white-space:nowrap;line-height:1.15}
-  .row.one .bulb{flex:none;width:44px;height:44px;min-height:44px;border-radius:50%;padding:0;font-size:1.25rem;background:#fff8e1;border-color:#f0dc9a}
+  .row.one .bulb{flex:none;width:32px;height:44px;min-height:44px;padding:0;border:0;background:transparent;color:var(--muted);display:flex;align-items:center;justify-content:center}
   .row.one kbd{display:block;margin:2px 0 0;border:none;padding:0;font-size:.62rem;opacity:.55}
   @media (hover:none){.row.one kbd{display:none}}
   .row.gpt{flex-wrap:nowrap;gap:5px;align-items:center}
@@ -993,7 +993,7 @@ function renderCard(){
     html+=actsRow(c,'',true)+memoHtml(c)+memoEditHtml(c)+exHtml(c);
   }
   if(!S.revealed){
-    html+='<div class="row one"><button id="btnHint" class="bulb" title="힌트 (H)" aria-label="힌트">💡</button><button id="btnShow" class="primary" style="flex:1.6">정답보기<kbd>Space</kbd></button><button id="btnQuick" class="j-ok">바로알아<kbd>3</kbd></button><button id="btnSkip" class="ghost">건너뛰기<kbd>S</kbd></button></div>';
+    html+='<div class="row one"><button id="btnHint" class="bulb" title="힌트 (H)" aria-label="힌트"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h1m8 -9v1m8 8h1m-15.4 -6.4l.7 .7m12.1 -.7l-.7 .7"/><path d="M9 16a5 5 0 1 1 6 0a3.5 3.5 0 0 0 -1 3a2 2 0 0 1 -4 0a3.5 3.5 0 0 0 -1 -3"/><path d="M9.7 17l4.6 0"/></svg></button><button id="btnShow" class="primary" style="flex:1.6">정답보기<kbd>Space</kbd></button><button id="btnQuick" class="j-ok">바로알아<kbd>3</kbd></button><button id="btnSkip" class="ghost">건너뛰기<kbd>S</kbd></button></div>';
     html+=actsRow(c,'',false)+(S.memoOpen===c.id?memoHtml(c):'')+memoEditHtml(c);
   }else{
     html+='<div class="judge"><button class="j-wrong" data-j="wrong">몰랐어<kbd>1</kbd></button><button class="j-unsure" data-j="unsure">애매해<kbd>2</kbd></button><button class="j-ok" data-j="correct">알았어<kbd>3</kbd></button></div>';
