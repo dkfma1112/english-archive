@@ -937,7 +937,7 @@ function begin(r,mode,view){
   S.total=r.total;S.done=r.done||0;S.seen={};S.counts=r.counts||{wrong:0,unsure:0,correct:0};S.last=null;
   S.queue.forEach(function(c){S.rv[c.id]=c.rv;S.ev[c.id]=c.ev;S.dl[c.id]=c.difficulty});
   if(r.resumed)toast('이어서 진행해요');
-  if(!S.queue.length){$('main').innerHTML='<div class="card center"><div class="meaning">'+(r.resumed&&mode==='smart'?'오늘 세트를 모두 끝냈어요':'조건에 맞는 표현이 없어요')+'</div><p class="sub">'+(r.resumed&&mode==='smart'?'새 세트가 필요하면 시작 화면의 \'↻ 새로\'를 눌러 주세요.':'범위를 넓히거나 \'이미 아는 표현 제외\'를 꺼 보세요.')+'</p><div class="row"><button id="back" class="primary">돌아가기</button></div></div>';$('back').onclick=showStart;return}
+  if(!S.queue.length){$('main').innerHTML='<div class="card center"><div class="meaning">'+(r.resumed&&mode==='smart'?'오늘 세트를 모두 끝냈어요':'조건에 맞는 표현이 없어요')+'</div><p class="sub">'+(r.resumed&&mode==='smart'?'한 번 더 하려면 \'다시하기\'를 눌러 주세요. 지금 설정으로 새 세트를 만들어요.':'범위를 넓히거나 \'이미 아는 표현 제외\'를 꺼 보세요.')+'</p><div class="row">'+(r.resumed&&mode==='smart'?'<button id="back">돌아가기</button><button id="redo" class="primary">다시하기</button>':'<button id="back" class="primary">돌아가기</button>')+'</div></div>';$('back').onclick=showStart;if($('redo'))$('redo').onclick=function(){var o={};try{o=JSON.parse(localStorage.getItem('ea_smart_last')||'{}')}catch(e){}var st=S.settings||{};$('main').innerHTML='<div class="card center">불러오는 중…</div>';api('start',{target:o.t||st.daily_target||30,ratioPct:o.r!==undefined?o.r:(st.new_item_ratio_percent!==undefined?st.new_item_ratio_percent:20),recentPct:o.p||0,fresh:true}).then(function(x){begin(x,'smart')}).catch(fail)};return}
   if(view==='list')showList();else next();
 }
 function fail(e){
