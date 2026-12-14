@@ -403,8 +403,8 @@ function showStart(){try{saveResume()}catch(e){}try{dropHeld()}catch(e){}if(type
   $('rds').oninput=function(){setDays($('rds').value);setMode('days')};
   $('rcnt').oninput=function(){setCount($('rcnt').value);setMode('count')};
   [].forEach.call(document.querySelectorAll('[data-cp]'),function(b){b.onclick=function(){setCount(b.dataset.cp);setMode('count')}});
-  $('rsrc').addEventListener('change',updInfo);$('rkn').addEventListener('change',updInfo);$('rnw').addEventListener('change',function(){if($('rnw').checked)$('rkn').checked=false;updInfo()});$('rkn').addEventListener('change',function(){if($('rkn').checked)$('rnw').checked=false});$('rsrc').addEventListener('change',newCnt);newCnt();
-  setCount(50);setDays(7);setMode('days');$('main').insertAdjacentHTML('beforeend','<p class="sub" style="text-align:center;margin:14px 0">☰ 오늘 목록 · ↶ 되돌리기 · ⏳ 동기화 대기</p>');(function(){var d=new Date(),m=new Date(d.getFullYear(),d.getMonth(),d.getDate()),f=Math.max((d-m)/864e5,.0001);api('recentCount',{days:f,excludeKnown:false,source:'all'}).then(function(r){var e=$('rtoday');if(e&&r&&r.n!=null)e.textContent='오늘 +'+r.n}).catch(function(){})})();if(rr){$('rresume').onclick=resumeRecent;$('rresx').onclick=function(){clearRR();showStart()}}$('rinfo_t').onclick=function(){$('rhelp').classList.toggle('hidden')};$('ptog').onclick=function(){$('pbox').classList.toggle('hidden')};
+  $('rsrc').addEventListener('change',refreshHomeCounts);$('rnw').addEventListener('change',function(){if($('rnw').checked)$('rkn').checked=false;refreshHomeCounts()});$('rkn').addEventListener('change',function(){if($('rkn').checked)$('rnw').checked=false;refreshHomeCounts()});
+  setCount(50);setDays(7);setMode('days');$('main').insertAdjacentHTML('beforeend','<p class="sub" style="text-align:center;margin:14px 0">☰ 오늘 목록 · ↶ 되돌리기 · ⏳ 동기화 대기</p>');if(rr){$('rresume').onclick=resumeRecent;$('rresx').onclick=function(){clearRR();showStart()}}$('rinfo_t').onclick=function(){$('rhelp').classList.toggle('hidden')};$('ptog').onclick=function(){$('pbox').classList.toggle('hidden')};
   $('pre').onchange=function(){var f=loadPresets()[$('pre').value];if(f){applyRecent(f);$('pname').value=$('pre').value}};
   $('psave').onclick=function(){var n=$('pname').value.trim();if(!n)return toast('이름을 적어 주세요');var p=loadPresets();p[n]=readRecent();if(savePresets(p)){toast('저장했어요');showStart();applyRecent(p[n]);$('pre').value=n;$('pname').value=n}};
   $('pdel').onclick=function(){var n=$('pre').value;if(!n)return;var p=loadPresets();delete p[n];savePresets(p);toast('삭제했어요');showStart()};
@@ -414,8 +414,18 @@ function showStart(){try{saveResume()}catch(e){}try{dropHeld()}catch(e){}if(type
 var RMODE='days',RINF=0,RTK=0;
 function setMode(m){RMODE=m;var a=$('rowD'),b=$('rowC');if(a)a.classList.toggle('off',m!=='days');if(b)b.classList.toggle('off',m!=='count');updInfo()}
 function setDays(n){n=Math.max(1,Math.min(60,Math.round(Number(n))||7));$('rds').value=n;$('rdv').textContent=n+'일'}
-function updInfo(){clearTimeout(RINF);var el=$('rinfo');if(!el)return;if(RMODE!=='days'){el.textContent='';return}var d=Number($('rds').value),tk=++RTK;el.textContent=d+'일 → 세는 중…';RINF=setTimeout(function(){api('recentCount',{days:d,source:getSeg('rsrc'),excludeKnown:$('rkn').checked,newOnly:$('rnw').checked}).then(function(r){if(tk===RTK&&$('rinfo'))$('rinfo').textContent=d+'일 → '+(r&&r.n!=null?r.n+'개':'')}).catch(function(){if(tk===RTK&&$('rinfo'))$('rinfo').textContent=''})},350)}
-function newCnt(){var e=$('rnwc');if(!e)return;api('recentCount',{days:0,source:getSeg('rsrc'),excludeKnown:false,newOnly:true}).then(function(r){var e2=$('rnwc');if(e2&&r&&r.n!=null)e2.textContent=' ('+r.n+')'}).catch(function(){})}
+function updInfo(){refreshHomeCounts()}
+function refreshHomeCounts(){
+  clearTimeout(RINF);var el=$('rinfo'),d=Number($('rds')&&$('rds').value)||7,tk=++RTK;
+  if(el)el.textContent=RMODE==='days'?d+'일 → 세는 중…':'';
+  RINF=setTimeout(function(){
+    if(!$('rsrc'))return;
+    api('recentCounts',{days:d,source:getSeg('rsrc'),excludeKnown:$('rkn').checked,newOnly:$('rnw').checked}).then(function(r){
+      if(tk!==RTK||!r)return;var t=$('rtoday'),n=$('rnwc'),i=$('rinfo');
+      if(t)t.textContent='오늘 +'+r.today;if(n)n.textContent=' ('+r.unseen+')';if(i)i.textContent=RMODE==='days'?d+'일 → '+r.selected+'개':'';
+    }).catch(function(){if(tk===RTK&&$('rinfo'))$('rinfo').textContent=''});
+  },350);
+}
 function dimKn(){}
 function readRecent(){return{scope:RMODE==='count'?'count':String(Math.max(1,Math.min(60,Number($('rds').value)||7))),count:clamp5($('rcnt').value,5,300),source:getSeg('rsrc'),sort:getSeg('rsort'),excludeKnown:$('rkn').checked,newOnly:$('rnw').checked}}
 function applyRecent(f){
