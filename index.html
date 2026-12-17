@@ -259,6 +259,9 @@ function hint(t){return String(t||'').split(/(\s+)/).map(function(w){return /^\s
 
 document.addEventListener('DOMContentLoaded',function(){var e=$('toast');if(e)e.addEventListener('click',function(){e.classList.remove('show')})});
 /* ===== speech ===== */
+/* speaker on every example (list, extra examples): one delegated click handler */
+function exSpk(t){return ' <button class="small ghost" data-sayd="'+encodeURIComponent(t)+'" aria-label="예문 듣기">🔊</button>'}
+document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-sayd]');if(!b)return;e.stopPropagation();e.preventDefault();speak(decodeURIComponent(b.getAttribute('data-sayd')))},true);
 function speak(text){
   if(!window.speechSynthesis||!text)return;
   speechSynthesis.cancel();
@@ -591,14 +594,14 @@ function exOpen(c){return canOpen(c)?' data-exmore role="button" aria-label="다
 function delBtn(x,slot){return slot==null?'':'<button class="small ghost delx" data-exr="'+slot+'" aria-label="예문 바꾸기" title="예문 바꾸기" style="padding:6px 8px;opacity:.4">↻</button>'}
 function emptySlot(slot,c){return '<div class="ex"'+(c?exOpen(c):'')+' style="margin-top:8px;opacity:.6"><div class="en">예문 없음 <button class="small ghost delx" data-exr="'+slot+'" style="opacity:.8;padding:6px 8px">＋ 만들기</button>'+(c?chev(c):'')+'</div></div>'}
 function mainDel(c){return c.example?delBtn(c.example,0):''}
-function ex2Html(c){if(S.moreEx!==c.id)return '';var o=(c.others||[])[0];if(!o||!o.en)return emptySlot(1);return '<div class="ex" style="margin-top:8px"><div class="en">'+esc(o.en)+delBtn(o,1)+'</div>'+(o.ko?'<div class="ko">'+esc(o.ko)+'</div>':'')+'</div>'}
+function ex2Html(c){if(S.moreEx!==c.id)return '';var o=(c.others||[])[0];if(!o||!o.en)return emptySlot(1);return '<div class="ex" style="margin-top:8px"><div class="en">'+esc(o.en)+exSpk(o.en)+delBtn(o,1)+'</div>'+(o.ko?'<div class="ko">'+esc(o.ko)+'</div>':'')+'</div>'}
 function hidBox(c){
   if(c.example||!(c.hidden||[]).length)return '';
   return '<div class="ex"'+exOpen(c)+' style="cursor:pointer;opacity:.7"><div class="ko">삭제한 예문 '+c.hidden.length+'개'+chev(c)+'</div></div>'+moreList(c);
 }
 function moreList(c){
   if(S.moreEx!==c.id)return '';
-  var h=(c.others||[]).slice(1).map(function(o){return '<div class="ex" style="margin-top:8px"><div class="en">'+esc(o.en)+'</div>'+(o.ko?'<div class="ko">'+esc(o.ko)+'</div>':'')+'</div>'}).join('');
+  var h=(c.others||[]).slice(1).map(function(o){return '<div class="ex" style="margin-top:8px"><div class="en">'+esc(o.en)+exSpk(o.en)+'</div>'+(o.ko?'<div class="ko">'+esc(o.ko)+'</div>':'')+'</div>'}).join('');
   if((c.hidden||[]).length)h+='<div class="sub" style="margin-top:12px">삭제한 예문</div>'+c.hidden.map(function(o){return '<div class="ex" style="margin-top:6px;opacity:.65"><div class="en">'+esc(o.en)+' <button class="small" data-exres="'+esc(o.id)+'">복구</button></div>'+(o.ko?'<div class="ko">'+esc(o.ko)+'</div>':'')+'</div>'}).join('');
   return h;
 }
@@ -929,7 +932,7 @@ function itemInner(c,i){
     +'<div><span class="expr'+(c.difficulty>0?' d'+c.difficulty:'')+'" style="font-size:1.3rem">'+esc(c.text)+'</span> <button class="small ghost" data-say="'+i+'" aria-label="발음 듣기">🔊</button></div>'
     +'<div style="margin-top:2px">'+(c.meaning?esc(c.meaning):'<span class="sub">(뜻이 비어 있어요)</span>')+'</div>'
     +(c.usage?'<div class="sub">'+esc(c.usage)+'</div>':'')
-    +(ex&&ex.en?'<div class="ex" style="margin-top:8px"'+exOpen(c)+'><div class="en">'+esc(ex.en)+mainDel(c)+(ex.ko?'':chev(c))+'</div>'+(ex.ko?'<div class="ko">'+esc(ex.ko)+chev(c)+'</div>':'')+'</div>'+ex2Html(c)+moreList(c):emptySlot(0,c)+ex2Html(c)+hidBox(c))
+    +(ex&&ex.en?'<div class="ex" style="margin-top:8px"'+exOpen(c)+'><div class="en">'+esc(ex.en)+exSpk(ex.en)+mainDel(c)+(ex.ko?'':chev(c))+'</div>'+(ex.ko?'<div class="ko">'+esc(ex.ko)+chev(c)+'</div>':'')+'</div>'+ex2Html(c)+moreList(c):emptySlot(0,c)+ex2Html(c)+hidBox(c))
     +(ctx?'<div class="ctx"><div class="src">원본 대사'+(ctx.source?' · '+esc(ctx.source):'')+'</div>'+esc(ctx.context)+'</div>':'')
     +actsRow(c,(i==='lk'?'':'<button class="small ghost" data-link="'+i+'" style="margin-left:auto">🔗'+(c.ln>1?' '+(c.ln-1):'')+'</button>')+'<button class="small ghost" data-hold="'+i+'"'+(i==='lk'?' style="margin-left:auto"':'')+'>'+'보류'+'</button>',true)+memoHtml(c)+memoEditHtml(c)+exHtml(c);
 }
