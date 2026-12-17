@@ -25,7 +25,14 @@
   header h1{cursor:pointer;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;font-size:1rem;margin:0;font-weight:700;color:var(--brand);flex:1}
   .badge{font-size:.8rem;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:2px 10px;background:#fff}
   .badge.warn{color:var(--unsure);border-color:#e8d79b;background:var(--unsure-bg)}
-  .bar{height:6px;background:var(--line);border-radius:999px;overflow:hidden;margin-bottom:14px}
+  .bar{height:2px;background:var(--line);border-radius:999px;overflow:hidden;margin-bottom:14px}
+  header .hq{flex:1;min-width:0;font:inherit;font-size:.92rem;padding:7px 12px;border:1px solid var(--line);border-radius:999px;background:#fff;height:36px}
+  header.listing h1{flex:0 0 auto}
+  .lhead{display:flex;align-items:center;gap:8px}
+  .lhead b{font-size:1.1rem;flex:1}
+  .info{min-height:30px;width:30px;padding:0;border-radius:50%;font-size:.85rem;font-weight:700;color:var(--muted);font-family:Georgia,serif;font-style:italic}
+  .chip{min-height:34px;padding:0 12px;border-radius:999px;font-size:.88rem;border:1px solid var(--line);background:#fff;color:var(--ink)}
+  .chip.on{background:var(--brand);border-color:var(--brand);color:#fff}
   .bar>i{display:block;height:100%;width:0;background:var(--brand);transition:width .25s}
   .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px 20px;box-shadow:0 1px 2px rgba(0,0,0,.03)}
   .tags{display:flex;gap:8px;flex-wrap:nowrap;align-items:center;margin-bottom:10px;min-height:24px}
@@ -164,6 +171,7 @@
 <div class="wrap">
   <header>
     <h1 id="home" role="button" tabindex="0" title="처음으로" aria-label="English Archive"><img src="icon-192.png" alt="" class="logo"></h1>
+    <input id="lq" class="hq hidden" type="search" placeholder="🔍 검색" aria-label="목록에서 검색">
     <span id="sync" class="badge hidden"></span>
     <button id="btnList" class="small hidden" title="오늘 목록">☰</button>
     <button id="btnUndo" class="small hidden" title="되돌리기 (Z)" aria-label="되돌리기">↶</button>
@@ -955,11 +963,12 @@ function showList(){
   S.view='list';S.cur=null;S.hide=(S.rs&&S.rs.view==='list'&&S.rs.hide)?1:0;S.peek={};
   var seen={},q=[];S.queue.forEach(function(c){if(!seen[c.id]){seen[c.id]=true;q.push(c)}});S.listItems=q;
   var title=S.mode==='recent'?'최근 등록 단어 '+q.length+'개':'오늘 볼 단어 '+q.length+'개';
-  var html='<div class="card"><div class="meaning">'+title+'</div>'
-    +'<p class="sub">미리 훑어보는 화면이에요. 여기서는 복습 기록이 남지 않아요. 난이도와 보류(삭제)만 바꿀 수 있어요.</p>'
-    +'<input id="lq" type="search" placeholder="목록에서 검색 (표현 · 뜻 · 예문)" style="width:100%;font:inherit;padding:10px;border:1px solid var(--line);border-radius:10px;margin-top:6px"><p id="lqc" class="sub hidden" style="margin:6px 0 0"></p>'
-    +(q.length>1?'<div class="row" style="margin-top:8px"><button id="lsort" class="small ghost">어려운 순으로 보기</button></div>':'')
-    +'<div class="row"><button id="lgo" class="primary">카드로 복습 시작</button></div></div>';
+  var html='<div class="card" style="padding:12px 16px"><div class="lhead"><b>'+title+'</b>'
+    +'<button id="linfo" class="info" type="button" aria-label="이 화면 안내">i</button></div>'
+    +'<p id="linfoT" class="sub hidden" style="margin:6px 0 0">미리 훑어보는 화면이에요. 여기서는 복습 기록이 남지 않아요. 난이도와 보류(삭제)만 바꿀 수 있어요. 검색은 위쪽 검색칸에서 해요.</p>'
+    +'<p id="lqc" class="sub hidden" style="margin:6px 0 0"></p>'
+    +'<div class="row" style="margin-top:10px;align-items:center">'+(q.length>1?'<button id="lsort" class="chip" type="button">↓ 어려운 순</button>':'')
+    +'<button id="lgo" class="small primary" style="flex:0 0 auto;margin-left:auto">▶ 카드 복습</button></div></div>';
   q.forEach(function(c,i){html+='<div id="li_'+i+'" class="card" style="margin-top:10px;padding:14px 16px'+(c.held?';opacity:.55':'')+'">'+itemInner(c,i)+'</div>'});
   html+='<div class="row"><button id="lgo2" class="primary">카드로 복습 시작</button><button id="lback" class="ghost">처음으로</button></div>';
   $('main').innerHTML=html;
@@ -973,6 +982,8 @@ function showList(){
     toast(S.hide?'영어를 가렸어요. 줄마다 "영어 보기"로 확인해요':'다시 전부 보여요');
   };
   function hayOf(c){return (c.text+' '+c.meaning+' '+(c.usage||'')+' '+(c.note||'')+' '+(c.example?c.example.en+' '+c.example.ko:'')+' '+c.occurrences.map(function(o){return o.context}).join(' ')).toLowerCase()}
+  $('linfo').onclick=function(){$('linfoT').classList.toggle('hidden')};
+  $('lq').value='';$('lq').classList.remove('hidden');document.querySelector('header').classList.add('listing');
   $('lq').oninput=function(){
     var k=$('lq').value.trim().toLowerCase(),n=0;
     q.forEach(function(c,i){var ok=!k||hayOf(c).indexOf(k)>=0;$('li_'+i).style.display=ok?'':'none';if(ok)n++});
@@ -984,7 +995,7 @@ function showList(){
     var on=this.dataset.on!=='1',end=$('lgo2').parentNode,idx=q.map(function(c,i){return i});
     if(on)idx.sort(function(a,b){return (Number(q[b].difficulty)||0)-(Number(q[a].difficulty)||0)||a-b});
     idx.forEach(function(i){end.parentNode.insertBefore($('li_'+i),end)});
-    this.dataset.on=on?'1':'';this.textContent=on?'원래 순서로':'어려운 순으로 보기';
+    this.dataset.on=on?'1':'';this.textContent=on?'↺ 원래 순서':'↓ 어려운 순';this.classList.toggle('on',on);
     toast(on?'어려운 단어부터 보여요 (이 화면에서만)':'원래 순서로 돌아왔어요');
   };
   var rs=(S.rs&&S.rs.view==='list')?S.rs:null;S.rs=null;
@@ -1180,6 +1191,8 @@ function showEnd(){if(S.mode==='recent')clearRR();
   $('again').onclick=function(){S.session=null;S.last=null;showStart()};
 }
 
+/* header search lives only while the list view is on screen */
+new MutationObserver(function(){if(S.view!=='list'&&$('lq')&&!$('lq').classList.contains('hidden')){$('lq').value='';$('lq').classList.add('hidden');document.querySelector('header').classList.remove('listing')}}).observe($('main'),{childList:true});
 /* ===== keys ===== */
 document.addEventListener('keydown',function(e){
   if(e.metaKey||e.ctrlKey||e.altKey)return;
