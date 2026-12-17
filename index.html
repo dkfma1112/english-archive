@@ -26,7 +26,7 @@
   .badge{font-size:.8rem;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:2px 10px;background:#fff}
   .badge.warn{color:var(--unsure);border-color:#e8d79b;background:var(--unsure-bg)}
   .bar{height:2px;background:var(--line);border-radius:999px;overflow:hidden;margin-bottom:14px}
-  header .hq{flex:1;min-width:0;font:inherit;font-size:.92rem;padding:7px 12px;border:1px solid var(--line);border-radius:999px;background:#fff;height:36px}
+  header .hq{flex:1;min-width:0;font:inherit;font-size:.92rem;padding:7px 12px 7px 32px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%235c6878' stroke-width='2.4' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='M20 20l-4-4'/%3E%3C/svg%3E") no-repeat 11px center!important;border:1px solid var(--line);border-radius:999px;background:#fff;height:36px}
   header.listing h1{flex:0 0 auto}
   header.listing{position:sticky;top:0;z-index:30;background:var(--bg);flex-wrap:wrap;margin:-12px -16px 0;padding:10px 16px 8px;border-bottom:1px solid var(--line)}
   header.listing #btnAdd{display:none}
@@ -37,7 +37,7 @@
   header .lbar .chip,header .lbar button.small{min-height:32px}
   .lhead{display:flex;align-items:center;gap:8px}
   .lhead b{font-size:1.1rem;flex:1}
-  .info{min-height:30px;width:30px;padding:0;border-radius:50%;font-size:.85rem;font-weight:700;color:var(--muted);font-family:Georgia,serif;font-style:italic}
+  .info{min-height:18px;height:18px;width:18px;padding:0;border-radius:50%;font-size:.68rem;line-height:16px;font-weight:700;color:var(--muted);font-family:Georgia,serif;font-style:italic}
   .chip{min-height:34px;padding:0 12px;border-radius:999px;font-size:.88rem;border:1px solid var(--line);background:#fff;color:var(--ink)}
   .chip.on{background:var(--brand);border-color:var(--brand);color:#fff}
   .bar>i{display:block;height:100%;width:0;background:var(--brand);transition:width .25s}
@@ -178,7 +178,7 @@
 <div class="wrap">
   <header>
     <h1 id="home" role="button" tabindex="0" title="처음으로" aria-label="English Archive"><img src="icon-192.png" alt="" class="logo"></h1>
-    <input id="lq" class="hq hidden" type="search" placeholder="🔍 검색" aria-label="목록에서 검색">
+    <input id="lq" class="hq hidden" type="search" placeholder="검색" aria-label="목록에서 검색">
     <span id="sync" class="badge hidden"></span>
     <button id="btnList" class="small hidden" title="오늘 목록">☰</button>
     <button id="btnUndo" class="small hidden" title="되돌리기 (Z)" aria-label="되돌리기">↶</button>
@@ -974,9 +974,13 @@ function showList(){
   var title=S.mode==='recent'?'최근 등록 단어 '+q.length+'개':'오늘 볼 단어 '+q.length+'개';
   $('lbar').innerHTML='<span class="cnt" id="lcnt">'+(S.mode==='recent'?'최근 ':'오늘 ')+q.length+'개</span>'
     +'<button id="linfo" class="info" type="button" aria-label="이 화면 안내">i</button><span class="sp"></span>'
-    +(q.length>1?'<button id="lsort" class="chip" type="button">↓ 어려운 순</button>':'')
-    +'<button id="lgo" class="small primary" style="flex:0 0 auto">▶ 카드 복습</button>';
+    +(q.length>1?'<button id="lsort" class="chip" type="button"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" style="vertical-align:-2px;margin-right:4px"><path d="M4 6h16M4 12h11M4 18h6"/></svg>어려운 순</button>':'');
   $('lbar').classList.remove('hidden');$('linfoT').classList.add('hidden');
+  // 1줄: 로고 · 검색 · 카드 복습 / 2줄: 개수 · i · 어려운 순 · (병음/후리가나) · 눈
+  var hd=document.querySelector('header'),go=document.createElement('button');
+  go.id='lgo';go.className='small primary';go.style.flex='0 0 auto';go.innerHTML='<svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor" style="vertical-align:-1px;margin-right:5px"><path d="M6 3.5l14 8.5-14 8.5z"/></svg>카드 복습';
+  if($('lgo'))$('lgo').remove();hd.insertBefore(go,$('btnList'));
+  if($('btnFuri'))$('lbar').appendChild($('btnFuri'));$('lbar').appendChild($('btnHide'));
   var html='';
   q.forEach(function(c,i){html+='<div id="li_'+i+'" class="card" style="margin-top:10px;padding:14px 16px'+(c.held?';opacity:.55':'')+'">'+itemInner(c,i)+'</div>'});
   html+='<div class="row"><button id="lgo2" class="primary">카드로 복습 시작</button><button id="lback" class="ghost">처음으로</button></div>';
@@ -1004,7 +1008,7 @@ function showList(){
     var on=this.dataset.on!=='1',end=$('lgo2').parentNode,idx=q.map(function(c,i){return i});
     if(on)idx.sort(function(a,b){return (Number(q[b].difficulty)||0)-(Number(q[a].difficulty)||0)||a-b});
     idx.forEach(function(i){end.parentNode.insertBefore($('li_'+i),end)});
-    this.dataset.on=on?'1':'';this.textContent=on?'↺ 원래 순서':'↓ 어려운 순';this.classList.toggle('on',on);
+    this.dataset.on=on?'1':'';this.innerHTML='<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" style="vertical-align:-2px;margin-right:4px"><path d="M4 6h16M4 12h11M4 18h6"/></svg>'+(on?'원래 순서':'어려운 순');this.classList.toggle('on',on);
     toast(on?'어려운 단어부터 보여요 (이 화면에서만)':'원래 순서로 돌아왔어요');
   };
   var rs=(S.rs&&S.rs.view==='list')?S.rs:null;S.rs=null;
@@ -1201,7 +1205,7 @@ function showEnd(){if(S.mode==='recent')clearRR();
 }
 
 /* header search lives only while the list view is on screen */
-new MutationObserver(function(){if(S.view!=='list'&&$('lq')&&!$('lq').classList.contains('hidden')){$('lq').value='';$('lq').classList.add('hidden');$('lbar').classList.add('hidden');$('linfoT').classList.add('hidden');document.querySelector('header').classList.remove('listing')}}).observe($('main'),{childList:true});
+new MutationObserver(function(){if(S.view!=='list'&&$('lq')&&!$('lq').classList.contains('hidden')){$('lq').value='';$('lq').classList.add('hidden');$('lbar').classList.add('hidden');$('linfoT').classList.add('hidden');var hd=document.querySelector('header');hd.classList.remove('listing');if($('lgo'))$('lgo').remove();if($('btnFuri'))hd.insertBefore($('btnFuri'),$('btnList'));hd.insertBefore($('btnHide'),$('btnAdd'))}}).observe($('main'),{childList:true});
 /* ===== keys ===== */
 document.addEventListener('keydown',function(e){
   if(e.metaKey||e.ctrlKey||e.altKey)return;
