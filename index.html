@@ -28,6 +28,13 @@
   .bar{height:2px;background:var(--line);border-radius:999px;overflow:hidden;margin-bottom:14px}
   header .hq{flex:1;min-width:0;font:inherit;font-size:.92rem;padding:7px 12px;border:1px solid var(--line);border-radius:999px;background:#fff;height:36px}
   header.listing h1{flex:0 0 auto}
+  header.listing{position:sticky;top:0;z-index:30;background:var(--bg);flex-wrap:wrap;margin:-12px -16px 0;padding:10px 16px 8px;border-bottom:1px solid var(--line)}
+  header.listing #btnAdd{display:none}
+  header.listing+.bar{display:none}
+  header .lbar{flex-basis:100%;display:flex;align-items:center;gap:8px}
+  header .lbar .cnt{font-weight:700;font-size:.95rem;color:var(--ink);white-space:nowrap}
+  header .lbar .sp{flex:1}
+  header .lbar .chip,header .lbar button.small{min-height:32px}
   .lhead{display:flex;align-items:center;gap:8px}
   .lhead b{font-size:1.1rem;flex:1}
   .info{min-height:30px;width:30px;padding:0;border-radius:50%;font-size:.85rem;font-weight:700;color:var(--muted);font-family:Georgia,serif;font-style:italic}
@@ -177,6 +184,8 @@
     <button id="btnUndo" class="small hidden" title="되돌리기 (Z)" aria-label="되돌리기">↶</button>
     <button id="btnHide" class="small hidden" title="영어 가리기" aria-label="영어 가리기"></button>
     <button id="btnAdd" class="small" title="단어 추가" aria-label="단어 추가">＋</button>
+    <div id="lbar" class="lbar hidden"></div>
+    <p id="linfoT" class="sub hidden" style="flex-basis:100%;margin:2px 0 0;font-size:.85rem">미리 훑어보는 화면이에요. 여기서는 복습 기록이 남지 않아요. 난이도와 보류(삭제)만 바꿀 수 있어요.</p>
   </header>
   <div class="bar"><i id="bar"></i></div>
   <div class="card hidden" id="qaCard" style="margin-bottom:12px"><div class="row" style="margin-top:0"><input id="qaIn" type="text" maxlength="300" placeholder="단어·뜻·문장 아무거나 (예: 할머니)" style="flex:1;min-width:0"><button id="qaGo" class="primary" style="flex:0 0 auto">추가</button></div><div id="qaOut"></div></div>
@@ -963,12 +972,12 @@ function showList(){
   S.view='list';S.cur=null;S.hide=(S.rs&&S.rs.view==='list'&&S.rs.hide)?1:0;S.peek={};
   var seen={},q=[];S.queue.forEach(function(c){if(!seen[c.id]){seen[c.id]=true;q.push(c)}});S.listItems=q;
   var title=S.mode==='recent'?'최근 등록 단어 '+q.length+'개':'오늘 볼 단어 '+q.length+'개';
-  var html='<div class="card" style="padding:12px 16px"><div class="lhead"><b>'+title+'</b>'
-    +'<button id="linfo" class="info" type="button" aria-label="이 화면 안내">i</button></div>'
-    +'<p id="linfoT" class="sub hidden" style="margin:6px 0 0">미리 훑어보는 화면이에요. 여기서는 복습 기록이 남지 않아요. 난이도와 보류(삭제)만 바꿀 수 있어요. 검색은 위쪽 검색칸에서 해요.</p>'
-    +'<p id="lqc" class="sub hidden" style="margin:6px 0 0"></p>'
-    +'<div class="row" style="margin-top:10px;align-items:center">'+(q.length>1?'<button id="lsort" class="chip" type="button">↓ 어려운 순</button>':'')
-    +'<button id="lgo" class="small primary" style="flex:0 0 auto;margin-left:auto">▶ 카드 복습</button></div></div>';
+  $('lbar').innerHTML='<span class="cnt" id="lcnt">'+(S.mode==='recent'?'최근 ':'오늘 ')+q.length+'개</span>'
+    +'<button id="linfo" class="info" type="button" aria-label="이 화면 안내">i</button><span class="sp"></span>'
+    +(q.length>1?'<button id="lsort" class="chip" type="button">↓ 어려운 순</button>':'')
+    +'<button id="lgo" class="small primary" style="flex:0 0 auto">▶ 카드 복습</button>';
+  $('lbar').classList.remove('hidden');$('linfoT').classList.add('hidden');
+  var html='';
   q.forEach(function(c,i){html+='<div id="li_'+i+'" class="card" style="margin-top:10px;padding:14px 16px'+(c.held?';opacity:.55':'')+'">'+itemInner(c,i)+'</div>'});
   html+='<div class="row"><button id="lgo2" class="primary">카드로 복습 시작</button><button id="lback" class="ghost">처음으로</button></div>';
   $('main').innerHTML=html;
@@ -987,7 +996,7 @@ function showList(){
   $('lq').oninput=function(){
     var k=$('lq').value.trim().toLowerCase(),n=0;
     q.forEach(function(c,i){var ok=!k||hayOf(c).indexOf(k)>=0;$('li_'+i).style.display=ok?'':'none';if(ok)n++});
-    $('lqc').classList.toggle('hidden',!k);$('lqc').textContent=n?n+'개 찾았어요':'찾는 표현이 없어요';
+    $('lcnt').textContent=k?(n?n+'/'+q.length+'개':'없음'):((S.mode==='recent'?'최근 ':'오늘 ')+q.length+'개');
   };
   $('lback').onclick=function(){S.session=null;showStart()};
   // 이 목록 안에서만 잠깐 어려운 순(난이도 3→0). 화면 순서만 바꾸고 카드 복습 순서·저장은 그대로
@@ -1192,7 +1201,7 @@ function showEnd(){if(S.mode==='recent')clearRR();
 }
 
 /* header search lives only while the list view is on screen */
-new MutationObserver(function(){if(S.view!=='list'&&$('lq')&&!$('lq').classList.contains('hidden')){$('lq').value='';$('lq').classList.add('hidden');document.querySelector('header').classList.remove('listing')}}).observe($('main'),{childList:true});
+new MutationObserver(function(){if(S.view!=='list'&&$('lq')&&!$('lq').classList.contains('hidden')){$('lq').value='';$('lq').classList.add('hidden');$('lbar').classList.add('hidden');$('linfoT').classList.add('hidden');document.querySelector('header').classList.remove('listing')}}).observe($('main'),{childList:true});
 /* ===== keys ===== */
 document.addEventListener('keydown',function(e){
   if(e.metaKey||e.ctrlKey||e.altKey)return;
