@@ -28,7 +28,15 @@
   .bar{height:2px;background:var(--line);border-radius:999px;overflow:hidden;margin-bottom:14px}
   header .hq{flex:1;min-width:0;font:inherit;font-size:.92rem;padding:7px 12px 7px 32px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%235c6878' stroke-width='2.4' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='M20 20l-4-4'/%3E%3C/svg%3E") no-repeat 11px center!important;border:1px solid var(--line);border-radius:999px;background:#fff;height:36px}
   header.listing h1{flex:0 0 auto}
-  header.listing{position:sticky;top:0;z-index:30;background:var(--bg);flex-wrap:wrap;margin:-12px -16px 0;padding:10px 16px 8px;border-bottom:1px solid var(--line)}
+  header.listing .logo{width:36px;height:36px}
+  header.listing{gap:6px}
+  header .sq{width:36px;padding:0;font-weight:700}
+  header .sq.on{background:var(--brand);border-color:var(--brand);color:#fff}
+  header.listing button.primary{flex:0 0 auto;padding:0 10px;white-space:nowrap;font-size:.86rem}
+  header.listing .sq,header.listing #btnFuri,header.listing #btnHide{width:32px;padding:0;flex:0 0 auto}
+  header.listing .hq{padding-left:10px;background-image:none!important;font-size:.86rem}
+  header.listing{gap:5px}
+  header.listing{position:sticky;top:0;z-index:30;background:var(--bg);flex-wrap:nowrap;margin:-12px -16px 0;padding:10px 16px 8px;border-bottom:1px solid var(--line)}
   header.listing #btnAdd{display:none}
   header.listing+.bar{display:none}
   header .lbar{flex-basis:100%;display:flex;align-items:center;gap:8px}
@@ -972,15 +980,13 @@ function showList(){
   S.view='list';S.cur=null;S.hide=(S.rs&&S.rs.view==='list'&&S.rs.hide)?1:0;S.peek={};
   var seen={},q=[];S.queue.forEach(function(c){if(!seen[c.id]){seen[c.id]=true;q.push(c)}});S.listItems=q;
   var title=S.mode==='recent'?'최근 등록 단어 '+q.length+'개':'오늘 볼 단어 '+q.length+'개';
-  $('lbar').innerHTML='<span class="cnt" id="lcnt">'+(S.mode==='recent'?'최근 ':'오늘 ')+q.length+'개</span>'
-    +'<button id="linfo" class="info" type="button" aria-label="이 화면 안내">i</button><span class="sp"></span>'
-    +(q.length>1?'<button id="lsort" class="chip" type="button"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" style="vertical-align:-2px;margin-right:4px"><path d="M4 6h16M4 12h11M4 18h6"/></svg>어려운 순</button>':'');
-  $('lbar').classList.remove('hidden');$('linfoT').classList.add('hidden');
-  // 1줄: 로고 · 검색 · 카드 복습 / 2줄: 개수 · i · 어려운 순 · (병음/후리가나) · 눈
-  var hd=document.querySelector('header'),go=document.createElement('button');
-  go.id='lgo';go.className='small primary';go.style.flex='0 0 auto';go.innerHTML='<svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor" style="vertical-align:-1px;margin-right:5px"><path d="M6 3.5l14 8.5-14 8.5z"/></svg>카드 복습';
-  if($('lgo'))$('lgo').remove();hd.insertBefore(go,$('btnList'));
-  if($('btnFuri'))$('lbar').appendChild($('btnFuri'));$('lbar').appendChild($('btnHide'));
+  // 한 줄: 로고 · 검색(오늘 N개) · 難(어려운 순) · (병음/후리가나) · 눈 · 카드 복습
+  var hd=document.querySelector('header'),mk=function(id,cls,html,title){var b=document.createElement('button');b.id=id;b.className=cls;b.type='button';b.innerHTML=html;if(title){b.title=title;b.setAttribute('aria-label',title)}return b};
+  ['lgo','lsort'].forEach(function(id){if($(id))$(id).remove()});
+  if(q.length>1)hd.insertBefore(mk('lsort','small sq','難','어려운 순으로 보기'),$('btnList'));
+  if($('btnFuri'))hd.insertBefore($('btnFuri'),$('btnList'));hd.insertBefore($('btnHide'),$('btnList'));
+  hd.insertBefore(mk('lgo','small primary','<svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor" style="vertical-align:-1px;margin-right:5px"><path d="M6 3.5l14 8.5-14 8.5z"/></svg>카드 복습'),$('btnList'));
+  $('lq').placeholder=(S.mode==='recent'?'최근 ':'오늘 ')+q.length+'개';
   var html='';
   q.forEach(function(c,i){html+='<div id="li_'+i+'" class="card" style="margin-top:10px;padding:14px 16px'+(c.held?';opacity:.55':'')+'">'+itemInner(c,i)+'</div>'});
   html+='<div class="row"><button id="lgo2" class="primary">카드로 복습 시작</button><button id="lback" class="ghost">처음으로</button></div>';
@@ -994,13 +1000,12 @@ function showList(){
     q.forEach(function(c,i){var el=$('li_'+i);el.innerHTML=itemInner(c,i);bindItem(el,c)});
     toast(S.hide?'영어를 가렸어요. 줄마다 "영어 보기"로 확인해요':'다시 전부 보여요');
   };
-  function hayOf(c){return (c.text+' '+c.meaning+' '+(c.usage||'')+' '+(c.note||'')+' '+(c.example?c.example.en+' '+c.example.ko:'')+' '+c.occurrences.map(function(o){return o.context}).join(' ')).toLowerCase()}
-  $('linfo').onclick=function(){$('linfoT').classList.toggle('hidden')};
+  function hayOf(c){var h=(c.text+' '+c.meaning+' '+(c.usage||'')+' '+(c.note||'')+' '+(c.example?c.example.en+' '+c.example.ko:'')+' '+c.occurrences.map(function(o){return o.context}).join(' ')).toLowerCase();return h+' '+h.replace(/\[[^\]]*\]/g,'')}
   $('lq').value='';$('lq').classList.remove('hidden');document.querySelector('header').classList.add('listing');
   $('lq').oninput=function(){
     var k=$('lq').value.trim().toLowerCase(),n=0;
     q.forEach(function(c,i){var ok=!k||hayOf(c).indexOf(k)>=0;$('li_'+i).style.display=ok?'':'none';if(ok)n++});
-    $('lcnt').textContent=k?(n?n+'/'+q.length+'개':'없음'):((S.mode==='recent'?'최근 ':'오늘 ')+q.length+'개');
+    
   };
   $('lback').onclick=function(){S.session=null;showStart()};
   // 이 목록 안에서만 잠깐 어려운 순(난이도 3→0). 화면 순서만 바꾸고 카드 복습 순서·저장은 그대로
@@ -1008,7 +1013,7 @@ function showList(){
     var on=this.dataset.on!=='1',end=$('lgo2').parentNode,idx=q.map(function(c,i){return i});
     if(on)idx.sort(function(a,b){return (Number(q[b].difficulty)||0)-(Number(q[a].difficulty)||0)||a-b});
     idx.forEach(function(i){end.parentNode.insertBefore($('li_'+i),end)});
-    this.dataset.on=on?'1':'';this.innerHTML='<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" style="vertical-align:-2px;margin-right:4px"><path d="M4 6h16M4 12h11M4 18h6"/></svg>'+(on?'원래 순서':'어려운 순');this.classList.toggle('on',on);
+    this.dataset.on=on?'1':'';this.classList.toggle('on',on);
     toast(on?'어려운 단어부터 보여요 (이 화면에서만)':'원래 순서로 돌아왔어요');
   };
   var rs=(S.rs&&S.rs.view==='list')?S.rs:null;S.rs=null;
@@ -1205,7 +1210,7 @@ function showEnd(){if(S.mode==='recent')clearRR();
 }
 
 /* header search lives only while the list view is on screen */
-new MutationObserver(function(){if(S.view!=='list'&&$('lq')&&!$('lq').classList.contains('hidden')){$('lq').value='';$('lq').classList.add('hidden');$('lbar').classList.add('hidden');$('linfoT').classList.add('hidden');var hd=document.querySelector('header');hd.classList.remove('listing');if($('lgo'))$('lgo').remove();if($('btnFuri'))hd.insertBefore($('btnFuri'),$('btnList'));hd.insertBefore($('btnHide'),$('btnAdd'))}}).observe($('main'),{childList:true});
+new MutationObserver(function(){if(S.view!=='list'&&$('lq')&&!$('lq').classList.contains('hidden')){$('lq').value='';$('lq').classList.add('hidden');$('lbar').classList.add('hidden');$('linfoT').classList.add('hidden');var hd=document.querySelector('header');hd.classList.remove('listing');['lgo','lsort'].forEach(function(id){if($(id))$(id).remove()});$('lq').placeholder='검색';if($('btnFuri'))hd.insertBefore($('btnFuri'),$('btnList'));hd.insertBefore($('btnHide'),$('btnAdd'))}}).observe($('main'),{childList:true});
 /* ===== keys ===== */
 document.addEventListener('keydown',function(e){
   if(e.metaKey||e.ctrlKey||e.altKey)return;
