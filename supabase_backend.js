@@ -527,7 +527,7 @@
     };
 
     return function (name, args) {
-      if (['ask', 'ytChunks', 'ytExtract', 'ytTest', 'tts'].includes(name)) return sheetsCall(name, args);
+      if (['ask', 'ytChunks', 'ytExtract', 'ytTest', 'tts', 'vidSearch', 'vidTranscript'].includes(name)) return sheetsCall(name, args);
       if (!Object.hasOwn(routes, name)) throw new Error('지원하지 않는 영어 보카 요청');
       return routes[name](...args);
     };

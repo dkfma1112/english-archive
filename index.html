@@ -418,6 +418,7 @@ function showStart(){try{saveResume()}catch(e){}try{dropHeld()}catch(e){}if(type
   var t=S.settings.daily_target||30,r=S.settings.new_item_ratio_percent;if(r===undefined)r=20;var rp0=0;try{var lo=JSON.parse(localStorage.getItem('ea_smart_last')||'null');if(lo){if(lo.t)t=lo.t;if(lo.r!==undefined)r=lo.r;if(lo.p!==undefined)rp0=lo.p}}catch(e){} // last used
   var srcs=(S.settings._sources||[]),pre=loadPresets();var rr=loadRR(),rrHtml=rr?'<div class="row one" id="rres"><button id="rresume" class="tint">↩ 이어서 보기 · '+(rr.view==="card"?(rr.done+1)+'/'+(rr.done+rr.ids.length)+'번째':'목록 '+rr.ids.length+'개')+ageLbl(rr.day)+'</button><button id="rresx" class="ghost small" style="flex:none" aria-label="이어보기 지우기">✕</button></div>':'';
   $('main').innerHTML=''
+    +'<div class="row one" style="margin-top:14px"><button id="vdEntry" class="tint" style="display:flex;align-items:center;justify-content:center;gap:8px">'+ICO_SCN+'<span>영상 보기</span></button></div>'
     +'<div class="card addcard" id="ytCard" style="margin-top:14px"><label for="ytIn" style="display:block;font-weight:600">▶ 유튜브에서 가져오기</label><div class="row" style="margin-top:6px"><input id="ytIn" type="text" placeholder="유튜브 링크 붙여넣기" style="flex:1;min-width:0"><button id="ytGo" class="primary" style="flex:0 0 auto">가져오기</button></div><div id="ytOut"></div></div>'
     +'<div class="card" style="margin-top:14px">'
     +'<div class="meaning" style="display:flex;align-items:baseline;justify-content:space-between"><span>오늘의 복습</span><button id="fresh" class="ghost small" style="font-size:12px;padding:2px 8px;opacity:.55;min-height:0;border:0">↻ 새로</button></div>'
@@ -446,10 +447,11 @@ function showStart(){try{saveResume()}catch(e){}try{dropHeld()}catch(e){}if(type
     sl.oninput=function(){n.value=sl.value};
     n.oninput=function(){var v=Number(n.value);if(!isNaN(v))sl.value=Math.max(Number(sl.min),Math.min(Number(sl.max),v))};
   });
+  $('vdEntry').onclick=function(){vdOpen()};
   $('go').onclick=function(){start(false)};
   $('list').onclick=function(){start(false,'list')};
   $('fresh').onclick=function(){if(confirm('오늘 세션을 새로 만들까요?'))start(true)};
-  (function(){var inp=$('ytIn'),go=$('ytGo'),YT=window.YT=window.YT||{busy:false,items:[],meta:null,m:'',done:''};function G(b){var g=$('ytGo');if(g)g.disabled=b}function O(){return $('ytOut')}
+  (function(){var inp=$('ytIn'),go=$('ytGo'),YT=window.YTI=window.YTI||{busy:false,items:[],meta:null,m:'',done:''};function G(b){var g=$('ytGo');if(g)g.disabled=b}function O(){return $('ytOut')}
     function msg(t){YT.m=t;YT.done='';var o=O();if(o)o.innerHTML='<p class="sub">'+esc(t)+'</p>'}
     function callRetry(n,args,tries){return api.apply(null,[n].concat(args)).then(function(r){if((!r||!r.ok)&&tries>1&&r&&r.error&&/응답|붐벼|HTTP 5/.test(r.error))return callRetry(n,args,tries-1);return r}).catch(function(e){if(tries<=1)throw e;return new Promise(function(ok){function f(){setTimeout(function(){ok(callRetry(n,args,tries-1))},1500)}if(document.hidden){document.addEventListener('visibilitychange',function h(){if(!document.hidden){document.removeEventListener('visibilitychange',h);f()}})}else f()})})}
     function draw(){var out=O();if(!out)return;var h='<div style="margin-top:10px"><b>'+esc(YT.meta.title)+'</b><p class="sub" style="margin:4px 0">후보 '+YT.items.length+'개 · 체크한 것만 저장돼요</p>'
@@ -1451,7 +1453,7 @@ var TS={range:null,text:'',blk:null};
   window.tsClear=function(){var had=!!cur.sel;cur.sel=null;fadeMarks();fadeBar();cur.b=null;cur.F=null;if(had){TS.range=null;TS.text='';TS.blk=null;document.dispatchEvent(new CustomEvent('textpick',{detail:{text:''}}))}return had};
   function showBar(){if(bar)bar.remove();if(!cur.sel||!cur.marks)return;bar=document.createElement('div');bar.id='tsbar';
     var x=document.createElement('button');x.type='button';x.textContent='복사';x.onpointerdown=function(e){e.preventDefault()};
-    x.onclick=function(){var t=TS.text;try{navigator.clipboard.writeText(t)}catch(e){}tsClear();if(typeof toast==='function')try{toast('복사했어요')}catch(e){}};bar.appendChild(x);
+    x.onclick=function(){var t=TS.text;try{navigator.clipboard.writeText(t)}catch(e){}tsClear();if(typeof toast==='function')try{toast('복사했어요')}catch(e){}};bar.appendChild(x);if(typeof window.tsMore==='function')try{window.tsMore(bar,cur.b)}catch(e){}
     document.body.appendChild(bar);
     if(!calm()){bar.animate([{opacity:0,transform:'translateY(12px) scale(.94)'},{opacity:1,transform:'none'}],{duration:220,easing:'cubic-bezier(.25,1.5,.5,1)'});
       [].forEach.call(bar.children,function(c,i){c.animate([{opacity:0,transform:'translateY(5px)'},{opacity:1,transform:'none'}],{duration:160,delay:40+i*30,easing:'ease-out',fill:'backwards'})})}
@@ -1576,6 +1578,127 @@ document.addEventListener('click',function(e){var b=e.target.closest&&e.target.c
 new MutationObserver(function(){if(!document.getElementById('scene'))return;var w=SC.raw;if(!w||![].some.call(document.querySelectorAll('[data-scene]'),function(b){return decodeURIComponent(b.dataset.scene)===w}))closeScene()}).observe($('main'),{childList:true,subtree:true});
 </script>
 <script>
+/* 🎬 영상 보기 (12/18): 길이별 추천 영상(유튜브 검색) → 앱 안에서 보기. 자막은 문장 단위로 여러 줄, 지금 문장을 따라감.
+   ⟲ 이 문장 처음부터 · 재생/멈춤 · [‹ 앞 문장 | 뒤 문장 ›]. 문장 톡 = 그 문장으로. 자막에서 글을 고르면 '단어장에 담기'.
+   '추천 단어' = 서버 ytExtract(Gemini)로 이 영상에서 건질 표현 → 누르면 새 단어로 등록(ytSave, 출처=영상 제목).
+   서버: Apps Script Video.gs (vidSearch, vidTranscript — 자막은 Supadata, 한 달 무료 100개). 자막은 폰에도 저장해 같은 영상은 다시 안 씀. */
+var VD={len:localStorage.getItem('vd_len')||'m5',q:'',items:null,topic:'',id:null,title:'',sents:[],cur:-1,p:null,tm:0,manual:0,rec:null,recBusy:false,n:0,lang:'en'};
+var VD_LENS=[['s','1–3분'],['m5','5분'],['m10','10분'],['l','20분+']];
+document.head.insertAdjacentHTML('beforeend','<style>'
+ +'#vdWrap .vlen{display:flex;gap:6px;margin:10px 0}#vdWrap .vlen button{flex:1}#vdWrap .vlen button.on{background:var(--brand);color:#fff;border-color:var(--brand)}'
+ +'.vitem{display:flex;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line);cursor:pointer}.vitem:first-child{border-top:0}.vitem img{width:120px;height:68px;object-fit:cover;border-radius:8px;flex:none;background:var(--d1)}'
+ +'.vitem b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-weight:600;font-size:.95rem;line-height:1.35}.vitem .sub{font-size:.78rem;margin-top:3px}'
+ +'#vdTop{display:flex;align-items:center;gap:6px;padding:8px 0}#vdTop b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.95rem}'
+ +'#vdBox{position:sticky;top:65px;z-index:5;background:var(--bg);padding-bottom:6px}#vdBox .fr{position:relative;width:100%;aspect-ratio:16/9;border-radius:12px;overflow:hidden;background:#000}#vdBox iframe{position:absolute;inset:0;width:100%;height:100%;border:0}'
+ +'#vdTr{padding:4px 2px 150px}#vdTr p{margin:0;padding:9px 10px;border-radius:10px;line-height:1.5;color:var(--muted);cursor:pointer;font-size:1.02rem}#vdTr p.on{color:var(--ink,inherit);background:var(--d1);font-weight:600}'
+ +'#vdTr p::before{content:attr(data-tt);font-size:.7rem;opacity:.6;margin-right:6px;font-weight:400}'
+ +'#vdCtl{position:fixed;left:0;right:0;bottom:0;z-index:40;background:var(--bg);border-top:1px solid var(--line);padding:10px 12px calc(28px + env(safe-area-inset-bottom));display:flex;gap:6px}'
+ +'#vdCtl button{flex:1;padding:0 4px;white-space:nowrap}#vdCtl #vdRe{flex:0 0 48px;font-size:1.2rem;line-height:1}#vdCtl #vdPlay{flex:0 0 64px}#vdCtl .pair{flex:1;display:flex;min-width:0}#vdCtl .pair button{flex:1;min-width:0}'
+ +'#vdCtl .pair #vdPS{border-radius:10px 0 0 10px;border-right-width:0}#vdCtl .pair #vdNS{border-radius:0 10px 10px 0;border-left:1px solid var(--line)}'
+ +'#vdNow{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(100px + env(safe-area-inset-bottom));z-index:41;border-radius:20px;padding:6px 14px;box-shadow:0 4px 14px rgba(0,0,0,.18)}'
+ +'#vdRec{position:fixed;left:0;right:0;bottom:0;z-index:60;background:var(--bg);border-top:1px solid var(--line);box-shadow:0 -8px 24px rgba(0,0,0,.12);border-radius:16px 16px 0 0;padding:12px 14px calc(18px + env(safe-area-inset-bottom));max-height:78vh;max-height:78dvh;display:flex;flex-direction:column}'
+ +'#vdRec .rh{display:flex;align-items:center;gap:8px;margin-bottom:6px}#vdRec .rh b{flex:1}#vdRec .rl{overflow:auto;flex:1 1 auto;min-height:0}'
+ +'.rrow{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--line)}.rrow:first-child{border-top:0}.rrow .tx{flex:1;min-width:0}.rrow .ex{font-size:.82rem;color:var(--muted);margin-top:2px}.rrow button{flex:none}'
+ +'body.vd-on main{padding-bottom:0}'
+ +'</style>');
+function vdFmt(s){s=Math.round(s);var m=Math.floor(s/60),h=Math.floor(m/60);return (h?h+':'+String(m%60).padStart(2,'0'):m)+':'+String(s%60).padStart(2,'0')}
+function vdHeader(){S.cur=null;S.view='video';['btnUndo','btnList','btnHide'].forEach(function(i){var b=$(i);if(b)b.classList.add('hidden')});var bar=$('bar');if(bar)bar.style.width='0';}
+function vdStop(){clearInterval(VD.tm);VD.tm=0;if(VD.p){try{VD.p.destroy()}catch(e){}VD.p=null}var c=$('vdCtl');if(c)c.remove();var n=$('vdNow');if(n)n.remove();var r=$('vdRec');if(r)r.remove();document.body.classList.remove('vd-on')}
+/* 1) 고르기 */
+function vdOpen(){vdStop();vdHeader();window.scrollTo(0,0);
+  $('main').innerHTML='<div id="vdWrap"><div class="card" style="margin-top:14px"><div class="meaning" style="display:flex;align-items:center;gap:8px">'+ICO_SCN+'<span>영상 보기</span></div>'
+   +'<div class="vlen seg">'+VD_LENS.map(function(l){return '<button type="button" class="small'+(l[0]===VD.len?' on':'')+'" data-len="'+l[0]+'">'+l[1]+'</button>'}).join('')+'</div>'
+   +'<div class="row"><input id="vdQ" type="search" placeholder="주제 (비우면 아무거나)" value="'+esc(VD.q)+'" style="flex:1;min-width:0"><button id="vdFind" class="primary" style="flex:0 0 auto">찾기</button></div>'
+   +'<div class="row" style="margin-top:8px"><input id="vdUrl" type="url" placeholder="유튜브 링크로 바로 열기" style="flex:1;min-width:0"><button id="vdGo" class="small" style="flex:0 0 auto">열기</button></div></div>'
+   +'<div class="card" style="margin-top:14px"><div id="vdList"><p class="sub">불러오는 중…</p></div><div class="row one" style="margin-top:10px"><button id="vdMore" class="tint">다른 영상</button></div></div></div>';
+  [].forEach.call(document.querySelectorAll('[data-len]'),function(b){b.onclick=function(){VD.len=b.dataset.len;localStorage.setItem('vd_len',VD.len);
+    [].forEach.call(document.querySelectorAll('[data-len]'),function(x){x.classList.toggle('on',x===b)});vdFind()}});
+  $('vdFind').onclick=function(){VD.q=$('vdQ').value.trim();vdFind()};$('vdQ').onkeydown=function(e){if(e.key==='Enter'){e.preventDefault();$('vdFind').click()}};
+  $('vdMore').onclick=function(){vdFind()};
+  $('vdGo').onclick=function(){var m=$('vdUrl').value.trim().match(/(?:youtu\.be\/|[?&]v=|embed\/|shorts\/|live\/)([\w-]{11})/)||$('vdUrl').value.trim().match(/^([\w-]{11})$/);if(!m)return toast('유튜브 링크가 아닌 것 같아요');vdPlay(m[1],'')};
+  if(VD.items&&VD.items.len===VD.len&&VD.items.q===VD.q)vdDraw();else vdFind()}
+function vdFind(){var L=$('vdList');if(!L)return;L.innerHTML='<p class="sub">찾는 중…</p>';var want=VD.len+'|'+VD.q,all=[],seen={},topics=[],tries=0;
+  /* 길이 조건에 맞는 게 적으면(주제를 비웠을 때) 다른 주제로 두세 번 더 찾아 채움 */
+  function one(){tries++;return api('vidSearch',VD.len,VD.q,VD.lang).then(function(r){if(!$('vdList')||VD.len+'|'+VD.q!==want)return;if(!r||!r.ok)throw new Error((r&&r.error)||'찾지 못했어요');
+    if(topics.indexOf(r.topic)<0)topics.push(r.topic);r.items.forEach(function(v){if(!seen[v.id]){seen[v.id]=1;all.push(v)}});
+    if(all.length<8&&!VD.q&&tries<4)return one();VD.items=all.slice(0,16);VD.items.len=VD.len;VD.items.q=VD.q;VD.topic=topics.join(', ');vdDraw()})}
+  one().catch(function(e){var L2=$('vdList');if(L2)L2.innerHTML='<p class="sub">'+esc(e&&e.message||e)+'</p>'})}
+function vdDraw(){var L=$('vdList');if(!L)return;var it=VD.items||[];
+  if(!it.length){L.innerHTML='<p class="sub">이 길이에 맞는 영상이 없어요. 다른 주제로 찾아 보세요.</p>';return}
+  L.innerHTML=(VD.q?'':'<p class="sub" style="margin:0 0 4px">주제: '+esc(VD.topic)+'</p>')+it.map(function(v,i){return '<div class="vitem" data-i="'+i+'"><img loading="lazy" alt="" src="'+esc(v.thumb)+'"><div style="min-width:0"><b>'+esc(v.title)+'</b><div class="sub">'+esc(v.channel)+' · '+vdFmt(v.sec)+'</div></div></div>'}).join('');
+  [].forEach.call(L.querySelectorAll('.vitem'),function(el){el.onclick=function(){var v=it[+el.dataset.i];vdPlay(v.id,v.title)}})}
+/* 2) 보기 */
+function vdCacheGet(id){try{return JSON.parse(localStorage.getItem('vd_tr_'+id)||'null')}catch(e){return null}}
+function vdCachePut(id,v){try{var ix=JSON.parse(localStorage.getItem('vd_tr_ix')||'[]').filter(function(x){return x!==id});ix.push(id);
+  while(ix.length>15)localStorage.removeItem('vd_tr_'+ix.shift());localStorage.setItem('vd_tr_'+id,JSON.stringify(v));localStorage.setItem('vd_tr_ix',JSON.stringify(ix))}catch(e){}}
+function vdSentences(segs){var END=/[.?!…]["”’)\]]*$/,pn=segs.filter(function(x){return END.test(x.s)}).length;
+  if(pn<segs.length*0.15)return segs.map(function(x){return {t:x.t,e:x.t+x.d,s:x.s}});
+  var out=[],c=null;segs.forEach(function(x){if(!c)c={t:x.t,e:x.t+x.d,s:x.s};else{c.s+=' '+x.s;c.e=x.t+x.d}if(END.test(x.s)||c.s.length>240){out.push(c);c=null}});if(c)out.push(c);return out}
+function vdPlay(id,title){vdStop();vdHeader();VD.id=id;VD.capOff=0;VD.title=title||'';VD.sents=[];VD.cur=-1;VD.rec=null;VD.manual=0;window.scrollTo(0,0);document.body.classList.add('vd-on');
+  $('main').innerHTML='<div id="vdWrap"><div id="vdBox"><div id="vdTop"><button id="vdBack" class="small ghost" aria-label="영상 목록으로">‹ 목록</button><b id="vdTitle">'+esc(VD.title)+'</b><button id="vdRecB" class="small tint">추천 단어</button></div>'
+   +'<div class="fr"><div id="vdP"></div></div></div><div id="vdTr"><p class="sub" style="cursor:default">자막 가져오는 중…</p></div></div>';
+  document.body.insertAdjacentHTML('beforeend','<div id="vdCtl"><button class="small" id="vdRe" title="이 문장 처음부터" aria-label="이 문장 처음부터">⟲</button><button class="small primary" id="vdPlay" aria-label="재생/멈춤">▶</button><span class="pair"><button class="small" id="vdPS">‹ 앞 문장</button><button class="small" id="vdNS">뒤 문장 ›</button></span></div>');
+  $('vdBack').onclick=function(){vdOpen()};$('vdRecB').onclick=vdRecOpen;
+  $('vdRe').onclick=function(){vdGo(Math.max(0,VD.cur))};$('vdPS').onclick=function(){vdGo(Math.max(0,VD.cur-1))};$('vdNS').onclick=function(){vdGo(Math.min(VD.sents.length-1,VD.cur+1))};
+  $('vdPlay').onclick=function(){if(!VD.p||!VD.p.getPlayerState)return;VD.p.getPlayerState()===1?VD.p.pauseVideo():VD.p.playVideo()};
+  vdApi(function(){if(VD.id!==id||!$('vdP'))return;VD.p=new YT.Player('vdP',{videoId:id,playerVars:{playsinline:1,rel:0,modestbranding:1,autoplay:1,cc_load_policy:0,hl:'ko'},
+    events:{onReady:function(e){try{e.target.unloadModule('captions')}catch(x){}},onStateChange:function(e){var b=$('vdPlay');if(b)b.textContent=e.data===1?'❚❚':'▶';if(e.data===1&&!VD.capOff){VD.capOff=1;try{e.target.unloadModule('captions')}catch(x){}}}}});
+    VD.tm=setInterval(vdTick,200)});
+  var c=vdCacheGet(id);if(c){vdShow(c);return}
+  api('vidTranscript',id,VD.lang).then(function(r){if(VD.id!==id)return;if(!r||!r.ok)throw new Error((r&&r.error)||'자막을 가져오지 못했어요');
+    var v={title:r.title||title,segs:r.segs,n:r.n};vdCachePut(id,v);vdShow(v)}).catch(function(e){var t=$('vdTr');if(t&&VD.id===id)t.innerHTML='<p class="sub" style="cursor:default">'+esc(e&&e.message||e)+' · 영상은 그대로 볼 수 있어요.</p>'})}
+function vdApi(cb){if(window.YT&&YT.Player)return cb();(window.vdQ=window.vdQ||[]).push(cb);if(document.getElementById('ytiapi'))return;
+  var prev=window.onYouTubeIframeAPIReady;window.onYouTubeIframeAPIReady=function(){if(prev)try{prev()}catch(e){}var q=window.vdQ||[];window.vdQ=[];q.forEach(function(f){f()})};
+  var s=document.createElement('script');s.id='ytiapi';s.src='https://www.youtube.com/iframe_api';s.onerror=function(){toast('유튜브를 불러오지 못했어요')};document.head.appendChild(s)}
+function vdShow(v){VD.title=v.title||VD.title;VD.n=v.n||0;var t=$('vdTitle');if(t)t.textContent=VD.title;VD.sents=vdSentences(v.segs||[]);var T=$('vdTr');if(!T)return;
+  T.innerHTML=VD.sents.map(function(x,i){return '<p data-i="'+i+'" data-tt="'+vdFmt(x.t)+'">'+esc(x.s)+'</p>'}).join('')||'<p class="sub">자막이 비어 있어요</p>';
+  var pend=0;T.onclick=function(e){var p=e.target.closest('p[data-i]');if(!p)return;clearTimeout(pend);if(e.detail>1)return;var i=+p.dataset.i;pend=setTimeout(function(){if(TS.text)return;vdGo(i)},330)};
+  VD.cur=-1;vdTick()}
+function vdGo(i){var x=VD.sents[i];if(!x||!VD.p||!VD.p.seekTo)return;VD.p.seekTo(Math.max(0,x.t-0.05),true);if(VD.p.getPlayerState&&VD.p.getPlayerState()!==1)VD.p.playVideo();VD.manual=0;vdMark(i)}
+function vdTick(){if(!VD.p||!VD.p.getCurrentTime||!VD.sents.length)return;var t=VD.p.getCurrentTime()+0.15,a=VD.sents,i=VD.cur;
+  if(i<0||i>=a.length||t<a[i].t||(i+1<a.length&&t>=a[i+1].t)){i=0;for(var k=a.length-1;k>=0;k--){if(a[k].t<=t){i=k;break}}}
+  if(i!==VD.cur)vdMark(i)}
+function vdMark(i){var T=$('vdTr');if(!T)return;var o=T.querySelector('p.on');if(o)o.classList.remove('on');VD.cur=i;var p=T.querySelector('p[data-i="'+i+'"]');if(!p)return;p.classList.add('on');
+  if(Date.now()-VD.manual<6000){vdNowPill(true);return}vdNowPill(false);vdFollow(p)}
+function vdFollow(p){var box=$('vdBox'),ctl=$('vdCtl');if(!box||!ctl)return;var top=box.getBoundingClientRect().bottom,bot=ctl.getBoundingClientRect().top,r=p.getBoundingClientRect();
+  var want=top+(bot-top)*0.38;if(Math.abs(r.top-want)<8)return;window.scrollBy({top:r.top-want,behavior:'smooth'})}
+function vdNowPill(show){var n=$('vdNow');if(!show){if(n)n.remove();return}if(n)return;document.body.insertAdjacentHTML('beforeend','<button id="vdNow" class="small tint">↓ 지금 문장</button>');
+  $('vdNow').onclick=function(){VD.manual=0;var p=document.querySelector('#vdTr p.on');vdNowPill(false);if(p)vdFollow(p)}}
+['touchmove','wheel'].forEach(function(ev){window.addEventListener(ev,function(e){if(S.view==='video'&&$('vdTr')&&!(e.target.closest&&e.target.closest('#vdRec')))VD.manual=Date.now()},{passive:true})});
+/* 3) 단어 담기 */
+function vdUrlAt(t){return 'https://youtu.be/'+VD.id+(t>1?'?t='+Math.floor(t):'')}
+function vdSave(item,btn){if(btn){btn.disabled=true;btn.textContent='담는 중…'}
+  return api('ytSave',[item],{title:VD.title||'YouTube',url:vdUrlAt(item.t||0)}).then(function(r){if(!r||!r.ok)throw new Error((r&&r.error)||'담지 못했어요');
+    var ok=r.added>0;if(btn){btn.textContent=ok?'✓ 담음':'이미 있음';btn.classList.add('ghost')}toast(ok?'단어장에 담았어요':'이미 단어장에 있어요');return r})
+   .catch(function(e){if(btn){btn.disabled=false;btn.textContent='+ 담기'}toast(e&&e.message||'담지 못했어요')})}
+function vdSentOf(text){var k=String(text||'').toLowerCase().replace(/[^a-z' ]/g,'').slice(0,24);if(!k)return null;for(var i=0;i<VD.sents.length;i++){if(VD.sents[i].s.toLowerCase().replace(/[^a-z' ]/g,'').indexOf(k)>=0)return VD.sents[i]}return null}
+window.tsMore=function(bar,blk){if(!blk||!blk.closest||!blk.closest('#vdTr'))return;var p=blk.closest('p[data-i]'),sent=p&&VD.sents[+p.dataset.i];var pick=TS.text;
+  var b=document.createElement('button');b.type='button';b.textContent='단어장에 담기';b.onpointerdown=function(e){e.preventDefault()};
+  b.onclick=function(){tsClear();toast('뜻 찾는 중…');
+    api('ask','A Korean learner of English picked "'+pick+'" from this video line: "'+(sent?sent.s:pick)+'". Give the base form of the useful expression they picked (use someone/something for open slots) and its short Korean meaning in this context, plus a natural Korean translation of the line. Return ONLY JSON {"expression":"...","meaning_ko":"...","example_ko":"..."}')
+    .then(function(r){if(!r||!r.ok)throw new Error((r&&r.error)||'뜻을 찾지 못했어요');var m=String(r.text||'').match(/\{[\s\S]*\}/),d=m?JSON.parse(m[0]):null;if(!d||!d.expression)throw new Error('뜻을 찾지 못했어요');
+      return vdSave({expression:d.expression,meaning_ko:d.meaning_ko,example_en:sent?sent.s:'',example_ko:sent?d.example_ko:'',t:sent?sent.t:0})}).catch(function(e){toast(e&&e.message||'담지 못했어요')})};
+  bar.appendChild(b)};
+function vdRecOpen(){var r=$('vdRec');if(r){r.remove();return}if(!VD.sents.length)return toast('자막이 있어야 추천할 수 있어요');
+  document.body.insertAdjacentHTML('beforeend','<div id="vdRec"><div class="rh"><b>이 영상에서 건질 단어</b><button class="small ghost" id="vdRecX" aria-label="닫기">✕</button></div><div class="rl" id="vdRecL"><p class="sub">고르는 중… (10분 영상이면 20초쯤)</p></div></div>');
+  $('vdRecX').onclick=function(){var x=$('vdRec');if(x)x.remove()};
+  if(VD.rec&&VD.rec.id===VD.id&&!VD.recBusy)vdRecDraw(15);else vdRecLoad()}
+function vdRecLoad(){if(VD.recBusy)return;var id=VD.id,got=[],seen={},k=0;VD.recBusy=true;VD.rec={id:id,items:got};
+  function step(){if(VD.id!==id){VD.recBusy=false;return}if(k>=Math.max(1,VD.n)){VD.recBusy=false;vdRecDraw(15,true);return}
+    api('ytExtract',id,k).then(function(r){if(r&&!r.ok&&/만료/.test(r.error||'')&&!step.re){step.re=1;return api('vidTranscript',id,VD.lang).then(function(t){if(t&&t.n)VD.n=t.n;return api('ytExtract',id,k)})}return r})
+     .then(function(r){if(!r||!r.ok)throw new Error((r&&r.error)||'추천하지 못했어요');r.items.forEach(function(d){var nk=d.expression.toLowerCase();if(seen[nk])return;seen[nk]=1;var s=vdSentOf(d.example_en);d.t=s?s.t:0;got.push(d)});k++;vdRecDraw(15);step()})
+     .catch(function(e){VD.recBusy=false;var L=$('vdRecL');if(L)L.insertAdjacentHTML('beforeend','<p class="sub">'+esc(e&&e.message||e)+'</p>')})}
+  step()}
+function vdRecDraw(lim,done){var L=$('vdRecL');if(!L||!VD.rec)return;var it=VD.rec.items;
+  if(!it.length){L.innerHTML='<p class="sub">'+(done?'건질 단어가 없어요':'고르는 중…')+'</p>';return}
+  L.innerHTML=it.slice(0,lim).map(function(d,i){return '<div class="rrow"><div class="tx"><b>'+esc(d.expression)+'</b> <span class="sub">'+esc(d.meaning_ko)+'</span>'+(d.example_en?'<div class="ex">'+esc(d.example_en)+'</div>':'')+'</div><button class="small" data-r="'+i+'">'+(d.saved?'✓ 담음':'+ 담기')+'</button></div>'}).join('')
+   +(it.length>lim?'<div class="row one" style="margin-top:8px"><button class="tint" id="vdRecMore">더 보기 ('+(it.length-lim)+')</button></div>':'')+(VD.recBusy?'<p class="sub">더 찾는 중…</p>':'');
+  [].forEach.call(L.querySelectorAll('[data-r]'),function(b){var d=it[+b.dataset.r];if(d.saved){b.disabled=true;b.classList.add('ghost')}b.onclick=function(){vdSave(d,b).then(function(r){if(r&&r.ok)d.saved=true})}});
+  var m=$('vdRecMore');if(m)m.onclick=function(){vdRecDraw(lim+15,done)}}
+/* 화면을 떠나면 영상 정리 */
+new MutationObserver(function(){if((VD.p||$('vdCtl'))&&!$('vdTr'))vdStop()}).observe($('main'),{childList:true});
+</script>
+<script>
 /* 새 버전 자동 적용 (12/18): 홈 화면 앱은 다시 열어도 예전 화면을 이어 보여줘서 새 배포가 안 보임.
    앱이 화면에 다시 나올 때(그리고 10분마다) 서버의 index 를 받아 처음 것과 비교 → 바뀌었으면 '안전할 때' 스스로 새로고침.
    안전 = 카드 복습 중이 아님, 글 입력 중이 아님, 영상 창이 안 열림. 아니면 기다렸다가 안전해지는 순간 새로고침. */
@@ -1588,7 +1711,7 @@ new MutationObserver(function(){if(!document.getElementById('scene'))return;var 
       if(base==null){base=s;return}if(s!==base){pending=true;tryReload()}}).catch(function(){busy=false})}
   function safe(){var v=window.S&&S.view;if(v==='card')return false;var a=document.activeElement;
     if(a&&/^(INPUT|TEXTAREA)$/.test(a.tagName)&&a.type!=='range'&&String(a.value||'').trim())return false;
-    if(a&&a.isContentEditable)return false;if(document.getElementById('scene'))return false;return true}
+    if(a&&a.isContentEditable)return false;if(document.getElementById('scene')||document.getElementById('vdCtl'))return false;return true}
   function tryReload(){if(!pending||!safe())return;pending=false;try{sessionStorage.setItem('auNew','1')}catch(e){}location.reload()}
   setTimeout(check,4000);setInterval(function(){if(document.visibilityState==='visible')check()},600000);
   document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible'){if(pending)tryReload();else check()}});
