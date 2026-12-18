@@ -1568,5 +1568,27 @@ function closeScene(){SC.step=0;clearTimeout(SC.stepT);try{SC.w&&SC.w.close()}ca
 document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-scene]');if(!b)return;e.preventDefault();e.stopPropagation();openScene(decodeURIComponent(b.dataset.scene))},true);
 new MutationObserver(function(){if(!document.getElementById('scene'))return;var w=SC.raw;if(!w||![].some.call(document.querySelectorAll('[data-scene]'),function(b){return decodeURIComponent(b.dataset.scene)===w}))closeScene()}).observe($('main'),{childList:true,subtree:true});
 </script>
+<script>
+/* 새 버전 자동 적용 (12/18): 홈 화면 앱은 다시 열어도 예전 화면을 이어 보여줘서 새 배포가 안 보임.
+   앱이 화면에 다시 나올 때(그리고 10분마다) 서버의 index 를 받아 처음 것과 비교 → 바뀌었으면 '안전할 때' 스스로 새로고침.
+   안전 = 카드 복습 중이 아님, 글 입력 중이 아님, 영상 창이 안 열림. 아니면 기다렸다가 안전해지는 순간 새로고침. */
+(function(){
+  if(location.protocol!=='https:')return;
+  var base=null,pending=false,busy=false;
+  function sig(t){var h=0;for(var i=0;i<t.length;i++)h=(h*31+t.charCodeAt(i))|0;return t.length+':'+h}
+  function check(){if(busy||pending)return;busy=true;
+    fetch(location.pathname+'?au='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():null}).then(function(t){busy=false;if(!t)return;var s=sig(t);
+      if(base==null){base=s;return}if(s!==base){pending=true;tryReload()}}).catch(function(){busy=false})}
+  function safe(){var v=window.S&&S.view;if(v==='card')return false;var a=document.activeElement;
+    if(a&&/^(INPUT|TEXTAREA)$/.test(a.tagName)&&a.type!=='range'&&String(a.value||'').trim())return false;
+    if(a&&a.isContentEditable)return false;if(document.getElementById('scene'))return false;return true}
+  function tryReload(){if(!pending||!safe())return;pending=false;try{sessionStorage.setItem('auNew','1')}catch(e){}location.reload()}
+  setTimeout(check,4000);setInterval(function(){if(document.visibilityState==='visible')check()},600000);
+  document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible'){if(pending)tryReload();else check()}});
+  new MutationObserver(function(){if(pending)setTimeout(tryReload,300)}).observe(document.getElementById('main'),{childList:true});
+  document.addEventListener('focusout',function(){if(pending)setTimeout(tryReload,300)});
+  try{if(sessionStorage.getItem('auNew')){sessionStorage.removeItem('auNew');setTimeout(function(){typeof toast==='function'&&toast('새 버전으로 바꿨어요')},1200)}}catch(e){}
+})();
+</script>
 </body>
 </html>
