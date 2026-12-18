@@ -20,23 +20,25 @@
   html,body{overscroll-behavior-y:contain}
   html,body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR","Segoe UI",Roboto,sans-serif;font-size:17px;line-height:1.5}
   .wrap{max-width:720px;margin:0 auto;padding:12px 16px 40px}
-  .logo{display:block;width:44px;height:44px;border-radius:0}
-  header{display:flex;align-items:center;gap:10px;padding:8px 0 12px}
+  .logo{display:block;width:40px;height:40px;border-radius:0}
+  header{display:flex;align-items:center;gap:6px;position:sticky;top:0;z-index:30;background:var(--bg);margin:-12px -16px 12px;padding:12px 16px;min-height:64px;box-sizing:border-box}
+  header button{display:inline-flex;align-items:center;justify-content:center;height:40px;min-height:40px;flex:0 0 auto}
+  header #btnFuri,header #btnHide,header #btnList,header #btnUndo,header .sq{width:38px;padding:0}
+  header #btnAdd{width:40px;padding:0;background:var(--d1);border-color:color-mix(in srgb,var(--brand) 25%,#fff);color:var(--brand);font-size:1.3rem;font-weight:700}
+  header #btnHide svg{display:block;margin:0 auto}
   header h1{cursor:pointer;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;font-size:1rem;margin:0;font-weight:700;color:var(--brand);flex:1}
   .badge{font-size:.8rem;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:2px 10px;background:#fff}
   .badge.warn{color:var(--unsure);border-color:#e8d79b;background:var(--unsure-bg)}
-  .bar{height:2px;background:var(--line);border-radius:999px;overflow:hidden;margin-bottom:14px}
+  .bar{height:2px;background:transparent;border-radius:999px;overflow:hidden;margin-bottom:14px}
   header .hq{flex:1;min-width:0;font:inherit;font-size:.92rem;padding:7px 12px 7px 32px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%235c6878' stroke-width='2.4' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='M20 20l-4-4'/%3E%3C/svg%3E") no-repeat 11px center!important;border:1px solid var(--line);border-radius:999px;background:#fff;height:36px}
   header.listing h1{flex:0 0 auto}
-  header.listing .logo{width:36px;height:36px}
-  header.listing{gap:6px}
   header .sq{width:36px;padding:0;font-weight:700}
   header .sq.on{background:var(--brand);border-color:var(--brand);color:#fff}
   header.listing button.primary{flex:0 0 auto;padding:0 10px;white-space:nowrap;font-size:.86rem}
-  header.listing .sq,header.listing #btnFuri,header.listing #btnHide{width:32px;padding:0;flex:0 0 auto}
-  header.listing .hq{padding-left:10px;background-image:none!important;font-size:.86rem}
-  header.listing{gap:5px}
-  header.listing{position:sticky;top:0;z-index:30;background:var(--bg);flex-wrap:nowrap;margin:-12px -16px 0;padding:10px 16px 8px;border-bottom:1px solid var(--line)}
+  header.listing .hq{padding-left:30px;background-position:10px center!important;background-size:15px 15px!important;font-size:.88rem;height:40px}  /* 돋보기 = 검색칸, 글자 = 개수 */
+  header.listing{flex-wrap:nowrap;gap:6px}
+  header.listing .sq,header.listing #btnFuri,header.listing #btnHide{width:34px}
+  header.listing button.primary{padding:0 12px}
   header.listing #btnAdd{display:none}
   header.listing+.bar{display:none}
   header .lbar{flex-basis:100%;display:flex;align-items:center;gap:8px}
@@ -985,8 +987,8 @@ function showList(){
   ['lgo','lsort'].forEach(function(id){if($(id))$(id).remove()});
   if(q.length>1)hd.insertBefore(mk('lsort','small sq','難','어려운 순으로 보기'),$('btnList'));
   if($('btnFuri'))hd.insertBefore($('btnFuri'),$('btnList'));hd.insertBefore($('btnHide'),$('btnList'));
-  hd.insertBefore(mk('lgo','small primary','<svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor" style="vertical-align:-1px;margin-right:5px"><path d="M6 3.5l14 8.5-14 8.5z"/></svg>카드 복습'),$('btnList'));
-  $('lq').placeholder=(S.mode==='recent'?'최근 ':'오늘 ')+q.length+'개';
+  hd.insertBefore(mk('lgo','small primary','<svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor" style="vertical-align:-1px;margin-right:5px"><path d="M6 3.5l14 8.5-14 8.5z"/></svg>복습','카드로 복습 시작'),$('btnList'));
+  $('lq').placeholder=S.mode==='recent'?'최근 '+q.length+'개':q.length+'개 복습중';
   var html='';
   q.forEach(function(c,i){html+='<div id="li_'+i+'" class="card" style="margin-top:10px;padding:14px 16px'+(c.held?';opacity:.55':'')+'">'+itemInner(c,i)+'</div>'});
   html+='<div class="row"><button id="lgo2" class="primary">카드로 복습 시작</button><button id="lback" class="ghost">처음으로</button></div>';
@@ -1209,6 +1211,8 @@ function showEnd(){if(S.mode==='recent')clearRR();
   $('again').onclick=function(){S.session=null;S.last=null;showStart()};
 }
 
+/* 병음 켜기/끄기는 카드·목록에서만 */
+new MutationObserver(function(){if($('btnFuri'))$('btnFuri').classList.toggle('hidden',!(S.view==='card'||S.view==='list'))}).observe($('main'),{childList:true});
 /* header search lives only while the list view is on screen */
 new MutationObserver(function(){if(S.view!=='list'&&$('lq')&&!$('lq').classList.contains('hidden')){$('lq').value='';$('lq').classList.add('hidden');$('lbar').classList.add('hidden');$('linfoT').classList.add('hidden');var hd=document.querySelector('header');hd.classList.remove('listing');['lgo','lsort'].forEach(function(id){if($(id))$(id).remove()});$('lq').placeholder='검색';if($('btnFuri'))hd.insertBefore($('btnFuri'),$('btnList'));hd.insertBefore($('btnHide'),$('btnAdd'))}}).observe($('main'),{childList:true});
 /* ===== keys ===== */
