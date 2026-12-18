@@ -71,11 +71,13 @@
   .ex .ko{color:var(--muted);font-size:.95rem}
   .ex .chev{float:right;opacity:.45;font-size:.85rem;margin-left:8px}
   .ctx{margin:14px 0 0;padding:12px 14px;border:1px dashed var(--line);border-radius:10px;background:#fff}
-  #scene{position:fixed;left:0;right:0;bottom:0;z-index:60;background:var(--bg);border-top:1px solid var(--line);box-shadow:0 -8px 24px rgba(0,0,0,.12);border-radius:16px 16px 0 0;padding:10px 12px calc(10px + env(safe-area-inset-bottom));max-height:78vh;overflow:auto}
+  #scene{position:fixed;left:0;right:0;bottom:0;z-index:60;background:var(--bg);border-top:1px solid var(--line);box-shadow:0 -8px 24px rgba(0,0,0,.12);border-radius:16px 16px 0 0;padding:10px 12px calc(10px + env(safe-area-inset-bottom));max-height:82vh;max-height:82dvh;display:flex;flex-direction:column}
+  #scBox{flex:1 1 auto;min-height:0;overflow:auto;-webkit-overflow-scrolling:touch}
   #scene .sh{display:flex;align-items:center;gap:6px;margin-bottom:8px}
   #scene .sh b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   #scene .sh .n{font-size:.8rem;color:var(--muted)}
-  #scene .ctl{display:flex;gap:6px;margin-top:8px}
+  #scene .ctl{display:flex;gap:6px;margin-top:8px;flex:0 0 auto}
+  #scene .sh{flex:0 0 auto}
   #scene .ctl button{flex:1;padding:0 4px;white-space:nowrap}
   #scene .ctl #scNext{flex:1.6}
   #scene .msg{padding:24px 8px;text-align:center;color:var(--muted)}
