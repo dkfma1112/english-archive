@@ -83,7 +83,9 @@
   #scene .ctl button{flex:1;padding:0 4px;white-space:nowrap}
   #scene .ctl #scNext{flex:1.6}
   #scene .msg{padding:24px 8px;text-align:center;color:var(--muted)}
-  #scene .by{font-size:.72rem;color:var(--muted);text-align:right;margin-top:6px}
+  #scene .cap{min-height:2.6em;padding:8px 4px 0;font-size:1.02rem;line-height:1.35;text-align:center}
+  #scene .cap b{color:var(--brand)}
+  #scene .by{font-size:.68rem;color:var(--muted);text-align:right;margin-top:2px}
   #scene .by a{color:inherit}
   body.scene-open main{padding-bottom:60vh}
   .ctx .src{font-size:.8rem;color:var(--muted);margin-bottom:2px}
@@ -1408,11 +1410,13 @@ function openScene(text){
 }
 function sceneFetch(){
   var q=SC.want;if(!q||!document.getElementById('scBox'))return;
-  document.getElementById('scBox').innerHTML='<div id="scW"></div>';
+  var W=Math.min(window.innerWidth-24,640);
+  document.getElementById('scBox').innerHTML='<div id="scClip" style="overflow:hidden;height:'+Math.round(W*9/16)+'px;border-radius:8px"><div id="scW"></div></div><div id="scCap" class="cap"></div><div class="by">Powered by <a href="https://youglish.com" target="_blank" rel="noopener">YouGlish.com</a></div>';
   try{
-    SC.w=new YG.Widget('scW',{width:Math.min(window.innerWidth-24,640),components:8,autoStart:1,
+    SC.w=new YG.Widget('scW',{width:W,components:8,autoStart:1,
       events:{onFetchDone:function(e){SC.total=e.totalResult||0;if(!SC.total)sceneMsg('이 표현이 나오는 장면을 못 찾았어요.');sceneCount()},
               onVideoChange:function(e){SC.track=(e.trackNumber||0);SC.video=e.video||'';sceneCount()},
+              onCaptionChange:function(e){var c=document.getElementById('scCap');if(c)var t=e.caption||'';try{t=decodeURIComponent(t)}catch(x){}c.innerHTML=esc(t).replace(/\[\[\[/g,'<b>').replace(/\]\]\]/g,'</b>')},
               onError:function(){sceneMsg('영상을 재생하지 못했어요. 다음 ▶을 눌러 보세요.')}}});
     SC.w.fetch(q,'english');
   }catch(e){sceneMsg('영상 창을 열지 못했어요.')}
