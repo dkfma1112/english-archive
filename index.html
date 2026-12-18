@@ -1696,6 +1696,8 @@ function vdFollow(p){var box=$('vdBox'),ctl=$('vdCtl');if(!box||!ctl)return;var 
 function vdNowPill(show){var n=$('vdNow');if(!show){if(n)n.remove();return}if(n)return;document.body.insertAdjacentHTML('beforeend','<button id="vdNow" class="small tint">↓ 지금 문장</button>');
   $('vdNow').onclick=function(){VD.manual=0;var p=document.querySelector('#vdTr p.on');vdNowPill(false);if(p)vdFollow(p)}}
 ['touchmove','wheel'].forEach(function(ev){window.addEventListener(ev,function(e){if(S.view==='video'&&$('vdTr')&&!(e.target.closest&&e.target.closest('#vdRec')))VD.manual=Date.now()},{passive:true})});
+/* 추천 단어 창에서 읽어줄 땐 영상 소리와 겹치지 않게 멈춤 */
+document.addEventListener('click',function(e){if(e.target.closest&&e.target.closest('#vdRec [data-sayd]')&&VD.p&&VD.p.pauseVideo)VD.p.pauseVideo()},true);
 /* 3) 단어 담기 */
 function vdUrlAt(t){return 'https://youtu.be/'+VD.id+(t>1?'?t='+Math.floor(t):'')}
 function vdSave(item,btn){if(btn){btn.disabled=true;btn.textContent='담는 중…'}
@@ -1722,7 +1724,7 @@ function vdRecLoad(){if(VD.recBusy)return;var id=VD.id,got=[],seen={},k=0;VD.rec
   step()}
 function vdRecDraw(lim,done){var L=$('vdRecL');if(!L||!VD.rec)return;var it=VD.rec.items;
   if(!it.length){L.innerHTML='<p class="sub">'+(done?'건질 단어가 없어요':'고르는 중…')+'</p>';return}
-  L.innerHTML=it.slice(0,lim).map(function(d,i){return '<div class="rrow"><div class="tx"><b>'+esc(d.expression)+'</b> <span class="sub">'+esc(d.meaning_ko)+'</span>'+(d.example_en?'<div class="ex">'+esc(d.example_en)+'</div>':'')+'</div><button class="small" data-r="'+i+'">'+(d.saved?'✓ 담음':'+ 담기')+'</button></div>'}).join('')
+  L.innerHTML=it.slice(0,lim).map(function(d,i){return '<div class="rrow"><div class="tx"><b>'+esc(d.expression)+'</b>'+exSpk(d.expression)+' <span class="sub">'+esc(d.meaning_ko)+'</span>'+(d.example_en?'<div class="ex">'+esc(d.example_en)+exSpk(d.example_en)+'</div>':'')+'</div><button class="small" data-r="'+i+'">'+(d.saved?'✓ 담음':'+ 담기')+'</button></div>'}).join('')
    +(it.length>lim?'<div class="row one" style="margin-top:8px"><button class="tint" id="vdRecMore">더 보기 ('+(it.length-lim)+')</button></div>':'')+(VD.recBusy?'<p class="sub">더 찾는 중…</p>':'');
   [].forEach.call(L.querySelectorAll('[data-r]'),function(b){var d=it[+b.dataset.r];if(d.saved){b.disabled=true;b.classList.add('ghost')}b.onclick=function(){vdSave(d,b).then(function(r){if(r&&r.ok)d.saved=true})}});
   var m=$('vdRecMore');if(m)m.onclick=function(){vdRecDraw(lim+15,done)}}
