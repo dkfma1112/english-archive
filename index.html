@@ -71,6 +71,17 @@
   .ex .ko{color:var(--muted);font-size:.95rem}
   .ex .chev{float:right;opacity:.45;font-size:.85rem;margin-left:8px}
   .ctx{margin:14px 0 0;padding:12px 14px;border:1px dashed var(--line);border-radius:10px;background:#fff}
+  #scene{position:fixed;left:0;right:0;bottom:0;z-index:60;background:var(--bg);border-top:1px solid var(--line);box-shadow:0 -8px 24px rgba(0,0,0,.12);border-radius:16px 16px 0 0;padding:10px 12px calc(10px + env(safe-area-inset-bottom));max-height:78vh;overflow:auto}
+  #scene .sh{display:flex;align-items:center;gap:6px;margin-bottom:8px}
+  #scene .sh b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #scene .sh .n{font-size:.8rem;color:var(--muted)}
+  #scene .ctl{display:flex;gap:6px;margin-top:8px}
+  #scene .ctl button{flex:1;padding:0 4px;white-space:nowrap}
+  #scene .ctl #scNext{flex:1.6}
+  #scene .msg{padding:24px 8px;text-align:center;color:var(--muted)}
+  #scene .by{font-size:.72rem;color:var(--muted);text-align:right;margin-top:6px}
+  #scene .by a{color:inherit}
+  body.scene-open main{padding-bottom:60vh}
   .ctx .src{font-size:.8rem;color:var(--muted);margin-bottom:2px}
   .note{margin-top:12px;font-size:.92rem;color:var(--muted);white-space:pre-wrap}
   .row{display:flex;gap:10px;margin-top:16px;flex-wrap:wrap}
@@ -1132,7 +1143,7 @@ function renderCard(){
   if(S.hintUsed&&!S.revealed)html+='<div class="hint">'+esc(hint(c.text))+'</div>';
   if(S.revealed){
     html+='<hr style="border:none;border-top:1px solid var(--line);margin:16px 0">';
-    html+='<div><span class="expr'+(c.difficulty>0?' d'+c.difficulty:'')+'">'+esc(c.text)+'</span> <button class="small ghost" id="spk" title="발음 듣기 (P)">🔊</button></div>';
+    html+='<div><span class="expr'+(c.difficulty>0?' d'+c.difficulty:'')+'">'+esc(c.text)+'</span> <button class="small ghost" id="spk" title="발음 듣기 (P)">🔊</button>'+(window.SCENE_ON?' <button class="small ghost" id="scn" title="이 단어가 나오는 영상 장면">🎬</button>':'')+'</div>';
     if(ex&&ex.en)html+='<div class="ex"'+exOpen(c)+'><div class="en">'+esc(ex.en)+' <button class="small ghost" id="spk2">🔊</button>'+mainDel(c)+(ex.ko?'':chev(c))+'</div></div>'+ex2Html(c)+moreList(c);
     if(!ex||!ex.en)html+=emptySlot(0,c)+ex2Html(c)+hidBox(c);
     c.occurrences.filter(function(o){return o.context}).forEach(function(o){
@@ -1156,6 +1167,7 @@ function renderCard(){
   if($('btnQuick'))$('btnQuick').onclick=function(){judge('correct')};
   if($('spk'))$('spk').onclick=function(){speak(c.text)};
   if($('spk2'))$('spk2').onclick=function(){speak(c.example.en)};
+  if($('scn'))$('scn').onclick=function(){openScene(c.text)};
   [].forEach.call(document.querySelectorAll('.judge button'),function(b){b.onclick=function(){judge(b.dataset.j)}});
 }
 
@@ -1359,6 +1371,49 @@ $('btnAdd').onclick=function(){$('qaCard').classList.contains('hidden')?openAdd(
       }).catch(function(e){busy=false;go.disabled=false;out.innerHTML='<p class="sub">'+esc(e&&e.message||e)+'</p>'});}
     go.onclick=run;inp.onkeydown=function(e){if(e.key==='Enter')run()};
     if(location.hash==='#add')openAdd();})();
+</script>
+<script>
+/* 🎬 단어 장면 (시험판): 그 단어를 말하는 유튜브 장면을 앱 안에서 재생. YouGlish 위젯 사용(비상업 학습용 무료).
+   갤럭시(안드로이드)에서만 보임. PC에서 시험하려면 주소 뒤에 ?video=1 (끄기 ?video=0) */
+(function(){var q=new URLSearchParams(location.search).get('video');if(q==='1')localStorage.setItem('ea_video','1');if(q==='0')localStorage.removeItem('ea_video')})();
+var SCENE_ON=/Android/i.test(navigator.userAgent)||localStorage.getItem('ea_video')==='1';
+var SC={w:null,ready:false,want:null,total:0,track:0,video:''};
+function sceneQuery(t){return String(t||'').replace(/\([^)]*\)|\[[^\]]*\]/g,' ').replace(/[~…]/g,' ').replace(/\b(sb|sth|someone|something|one's)\b/gi,' ').replace(/\s+/g,' ').trim()}
+window.onYouglishAPIReady=function(){SC.ready=true;if(SC.want)sceneFetch()};
+function sceneLoadApi(){if(document.getElementById('ygapi'))return;var t=document.createElement('script');t.id='ygapi';t.async=true;t.src='https://youglish.com/public/emb/widget.js';t.onerror=function(){sceneMsg('영상 서비스를 불러오지 못했어요. 인터넷 연결을 확인해 주세요.')};document.head.appendChild(t)}
+function sceneMsg(m){var b=document.getElementById('scBox');if(b)b.innerHTML='<div class="msg">'+esc(m)+'</div>'}
+function sceneCount(){var n=document.getElementById('scN');if(n)n.textContent=SC.total?((SC.track||1)+' / '+SC.total):''}
+function openScene(text){
+  var q=sceneQuery(text);if(!q)return;closeScene();
+  var d=document.createElement('div');d.id='scene';
+  d.innerHTML='<div class="sh"><b>🎬 '+esc(q)+'</b><span class="n" id="scN"></span><button class="small ghost" id="scYt" title="유튜브 앱에서 이 영상 보기">유튜브로</button><button class="small ghost" id="scX" aria-label="닫기">✕</button></div>'+
+    '<div id="scBox"><div class="msg">장면 찾는 중…</div></div>'+
+    '<div class="ctl"><button class="small" id="scPrev" aria-label="이전 장면">◀</button><button class="small" id="scBack">-5초</button><button class="small" id="scRe">⟲ 다시</button><button class="small" id="scSlow">0.75×</button><button class="small primary" id="scNext">다음 ▶</button></div>';
+  document.body.appendChild(d);document.body.classList.add('scene-open');
+  $('scX').onclick=closeScene;
+  $('scPrev').onclick=function(){SC.w&&SC.w.previous()};
+  $('scNext').onclick=function(){SC.w&&SC.w.next()};
+  $('scRe').onclick=function(){SC.w&&SC.w.replay()};
+  $('scBack').onclick=function(){SC.w&&SC.w.move(-5)};
+  $('scSlow').onclick=function(){if(!SC.w)return;var slow=this.classList.toggle('on');SC.w.setSpeed(slow?0.75:1)};
+  $('scYt').onclick=function(){if(SC.video)location.href='https://www.youtube.com/watch?v='+encodeURIComponent(SC.video)};
+  SC.want=q;SC.total=0;SC.track=0;SC.video='';
+  if(SC.ready)sceneFetch();else sceneLoadApi();
+}
+function sceneFetch(){
+  var q=SC.want;if(!q||!document.getElementById('scBox'))return;
+  document.getElementById('scBox').innerHTML='<div id="scW"></div>';
+  try{
+    SC.w=new YG.Widget('scW',{width:Math.min(window.innerWidth-24,640),components:8,autoStart:1,
+      events:{onFetchDone:function(e){SC.total=e.totalResult||0;if(!SC.total)sceneMsg('이 표현이 나오는 장면을 못 찾았어요.');sceneCount()},
+              onVideoChange:function(e){SC.track=(e.trackNumber||0);SC.video=e.video||'';sceneCount()},
+              onError:function(){sceneMsg('영상을 재생하지 못했어요. 다음 ▶을 눌러 보세요.')}}});
+    SC.w.fetch(q,'english');
+  }catch(e){sceneMsg('영상 창을 열지 못했어요.')}
+}
+function closeScene(){try{SC.w&&SC.w.close()}catch(e){}SC.w=null;SC.want=null;var d=document.getElementById('scene');if(d)d.remove();document.body.classList.remove('scene-open')}
+/* 카드가 바뀌거나 다른 화면으로 가면 닫기 */
+new MutationObserver(function(){if(document.getElementById('scene')&&!document.getElementById('scn'))closeScene()}).observe($('main'),{childList:true});
 </script>
 </body>
 </html>
