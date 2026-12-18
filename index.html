@@ -1668,12 +1668,16 @@ function vdPlay(id,title,startAt){vdStop();vdHeader();vdPush(2);VD.id=id;VD.last
 function vdApi(cb){if(window.YT&&YT.Player)return cb();(window.vdQ=window.vdQ||[]).push(cb);if(document.getElementById('ytiapi'))return;
   var prev=window.onYouTubeIframeAPIReady;window.onYouTubeIframeAPIReady=function(){if(prev)try{prev()}catch(e){}var q=window.vdQ||[];window.vdQ=[];q.forEach(function(f){f()})};
   var s=document.createElement('script');s.id='ytiapi';s.src='https://www.youtube.com/iframe_api';s.onerror=function(){toast('유튜브를 불러오지 못했어요')};document.head.appendChild(s)}
-function vdShow(v){VD.title=v.title||VD.title;vdHistPut({id:VD.id,title:VD.title});VD.n=v.n||0;var t=$('vdTitle');if(t)t.textContent=VD.title;VD.sents=vdSentences(v.segs||[]);var T=$('vdTr');if(!T)return;
+function vdShow(v){VD.title=v.title||VD.title;vdHistPut({id:VD.id,title:VD.title});VD.n=v.n||0;var t=$('vdTitle');if(t)t.textContent=VD.title;VD.sents=vdSentences(v.segs||[]);VD.cov=0;var T=$('vdTr');if(!T)return;
   T.innerHTML=VD.sents.map(function(x,i){return '<p data-i="'+i+'" data-tt="'+vdFmt(x.t)+'">'+(x.w?x.w.map(function(w,j){return '<span data-k="'+j+'" data-g="'+w.g+'">'+esc(w.s)+'</span>'}).join(' '):esc(x.s))+'</p>'}).join('')||'<p class="sub">자막이 비어 있어요</p>';
   var pend=0;T.onclick=function(e){var p=e.target.closest('p[data-i]');if(!p)return;clearTimeout(pend);if(e.detail>1)return;var i=+p.dataset.i;pend=setTimeout(function(){if(TS.text)return;vdGo(i)},330)};
   VD.cur=-1;vdTick()}
 function vdGo(i){var x=VD.sents[i];if(!x||!VD.p||!VD.p.seekTo)return;VD.p.seekTo(Math.max(0,x.t-0.05),true);if(VD.p.getPlayerState&&VD.p.getPlayerState()!==1)VD.p.playVideo();VD.manual=0;vdMark(i)}
+/* 올린 사람이 자막을 일부만 넣은 영상(안내문만 등) 알려주기 */
+function vdCover(){if(VD.cov||!VD.p||!VD.p.getDuration||!VD.sents.length)return;var T=$('vdTr'),d=VD.p.getDuration()||0;if(!T||d<=0)return;VD.cov=1;var e=VD.sents[VD.sents.length-1].e;if(e>=d*0.6||d-e<45)return;
+  T.insertAdjacentHTML('beforeend','<div id="vdPart" class="card" style="margin:10px 0"><b>자막이 여기까지만 있어요</b><div class="sub" style="margin:4px 0 10px">영상은 '+vdFmt(d)+'인데 자막은 '+vdFmt(e)+'까지만 들어 있는 영상이에요.</div><button id="vdOther" class="small tint">다른 영상 고르기</button></div>');$('vdOther').onclick=function(ev){ev.stopPropagation();$('vdBack').onclick()}}
 function vdTick(){if(VD.p&&VD.p.getCurrentTime&&Date.now()-(VD.lastSave||0)>5000){VD.lastSave=Date.now();try{vdHistPut({id:VD.id,pos:Math.floor(VD.p.getCurrentTime()),dur:Math.floor(VD.p.getDuration()||0)})}catch(e){}}
+  vdCover();
   if(!VD.p||!VD.p.getCurrentTime||!VD.sents.length)return;var t=VD.p.getCurrentTime()+0.15,a=VD.sents,i=VD.cur;
   if(i<0||i>=a.length||t<a[i].t||(i+1<a.length&&t>=a[i+1].t)){i=0;for(var k=a.length-1;k>=0;k--){if(a[k].t<=t){i=k;break}}}
   if(i!==VD.cur)vdMark(i);vdWord(a[i],t)}
