@@ -77,7 +77,8 @@
   div:has(> button[data-scene]){display:flex;align-items:center;flex-wrap:wrap}
   div:has(> button[data-scene]) > .spk:not([data-scene]){margin-left:4px}
   button.spk[data-scene]{margin-left:auto;margin-right:-8px}
-  #scene{position:fixed;left:0;right:0;bottom:0;z-index:60;background:var(--bg);border-top:1px solid var(--line);box-shadow:0 -8px 24px rgba(0,0,0,.12);border-radius:16px 16px 0 0;padding:10px 12px calc(10px + env(safe-area-inset-bottom));max-height:82vh;max-height:82dvh;display:flex;flex-direction:column}
+  .row > button.spk[data-scene]{margin-left:0;margin-right:0}
+  #scene{position:fixed;left:0;right:0;bottom:0;z-index:60;background:var(--bg);border-top:1px solid var(--line);box-shadow:0 -8px 24px rgba(0,0,0,.12);border-radius:16px 16px 0 0;padding:10px 12px calc(28px + env(safe-area-inset-bottom));max-height:82vh;max-height:82dvh;display:flex;flex-direction:column}
   #scBox{flex:1 1 auto;min-height:0;overflow:auto;-webkit-overflow-scrolling:touch}
   #scene .sh{display:flex;align-items:center;gap:6px;margin-bottom:8px}
   #scene .sh b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -85,7 +86,11 @@
   #scene .ctl{display:flex;gap:6px;margin-top:14px;flex:0 0 auto}
   #scene .sh{flex:0 0 auto}
   #scene .ctl button{flex:1;padding:0 4px;white-space:nowrap}
-  #scene .ctl #scPS,#scene .ctl #scNS{flex:1.7}
+  #scene .ctl #scRe{flex:0 0 48px;font-size:1.2rem;line-height:1}#scene .ctl #scPlay{flex:0 0 64px}
+  #scene .ctl .pair{flex:1;display:flex;min-width:0}
+  #scene .ctl .pair button{flex:1;min-width:0}
+  #scene .ctl .pair #scPS{border-radius:10px 0 0 10px;border-right-width:0}
+  #scene .ctl .pair #scNS{border-radius:0 10px 10px 0;border-left:1px solid var(--line)}
   #scene .nav{display:flex;align-items:center;gap:0}
   #scene .nav button{padding:0 9px;font-size:1.25rem;line-height:1}
   #scene .msg{padding:24px 8px;text-align:center;color:var(--muted)}
@@ -1400,7 +1405,7 @@ var TS={range:null,text:'',blk:null};
   document.head.insertAdjacentHTML('beforeend','<style>@media (pointer:coarse){body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation}input,textarea,[contenteditable="true"],[contenteditable=""]{-webkit-user-select:text;user-select:text}}'+
     '.tsm{position:absolute;inset:0;pointer-events:none;z-index:2}.tsm i{position:absolute;background:rgba(64,128,255,.26);border-radius:6px}.tsm.live i{transition:left .13s ease-out,width .13s ease-out,top .13s ease-out}.tsm.grab i{background:rgba(64,128,255,.4)}'+
     '#tsbar,.tsbye{position:fixed;z-index:90;display:flex;background:#2b2d33;color:#fff;border-radius:22px;padding:3px 6px;box-shadow:0 8px 24px rgba(0,0,0,.28)}#tsbar button,.tsbye button{background:none;border:0;color:#fff;font-size:13.5px;padding:9px 14px;min-height:0;white-space:nowrap}</style>');
-  var SKIP='button,a,input,textarea,select,label,kbd,svg,[contenteditable],.dots,header,#tsbar';
+  var SKIP='button,a,input,textarea,select,label,kbd,svg,rt,rp,[contenteditable],.dots,header,#tsbar';
   var calm=function(){return !document.body.animate||matchMedia('(prefers-reduced-motion:reduce)').matches};
   var buzz=function(ms){try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}};
   function blockOf(n){var e=n.nodeType===3?n.parentElement:n;while(e&&e!==document.body){var d=getComputedStyle(e).display;if(d!=='inline'&&d!=='inline-block'&&d!=='contents')return e;e=e.parentElement}return null}
@@ -1414,9 +1419,11 @@ var TS={range:null,text:'',blk:null};
     for(var j=0;j<2;j++){var q=i-j;if(q<0||q>=F.v.length||/\s/.test(F.v[q]))continue;var a=pos(F,q),z=pos(F,q+1,true);c.setStart(a[0],a[1]);c.setEnd(z[0],z[1]);var bb=c.getBoundingClientRect();
       if(bb.height&&x>=bb.left-12&&x<=bb.right+12&&y>=bb.top-8&&y<=bb.bottom+8)return {b:b,F:F,ci:q,on:true}}
     return {b:b,F:F,ci:Math.min(Math.max(0,i),F.v.length-1),on:false}}
-  var P=/[.,!?;:"“”‘’()\[\]…·]/;
-  function word(v,i){var a=i,z=i;if(/\s/.test(v[a]||' ')&&a>0&&!/\s/.test(v[a-1]))a=z=a-1;while(a>0&&!/\s/.test(v[a-1]))a--;while(z<v.length&&!/\s/.test(v[z]))z++;while(a<z-1&&P.test(v[a]))a++;while(z>a+1&&P.test(v[z-1]))z--;return z>a?[a,z]:null}
-  function sentence(v,ci){var stop=function(k){return /[.?!…。？！]/.test(v[k]||'')&&(k+1>=v.length||/[\s.?!…"”’)]/.test(v[k+1]))};var a=ci,z=ci;
+  var P=/[.,!?;:"“”‘’()\[\]…·、。，！？：；「」『』（）]/,CJK=/[\u3040-\u30ff\u3400-\u9fff\uf900-\ufaff]/;
+  var SEG=window.Intl&&Intl.Segmenter?new Intl.Segmenter(window.TS_LANG||undefined,{granularity:'word'}):null;
+  /* 띄어쓰기 없는 일본어·중국어는 브라우저 단어 나누기로 한 단어 */
+  function word(v,i){if(SEG&&CJK.test(v[i]||'')){var it=SEG.segment(v)[Symbol.iterator](),x;while(!(x=it.next()).done){var g=x.value;if(i>=g.index&&i<g.index+g.segment.length)return P.test(g.segment)?null:[g.index,g.index+g.segment.length]}return null}var a=i,z=i;if(/\s/.test(v[a]||' ')&&a>0&&!/\s/.test(v[a-1]))a=z=a-1;while(a>0&&!/\s/.test(v[a-1]))a--;while(z<v.length&&!/\s/.test(v[z]))z++;while(a<z-1&&P.test(v[a]))a++;while(z>a+1&&P.test(v[z-1]))z--;return z>a?[a,z]:null}
+  function sentence(v,ci){var stop=function(k){return /[。？！]/.test(v[k]||'')||/[.?!…]/.test(v[k]||'')&&(k+1>=v.length||/[\s.?!…"”’)」』]/.test(v[k+1]))};var a=ci,z=ci;
     while(a>0&&v[a-1]!=='\n'&&!stop(a-1))a--;while(a<v.length&&/\s/.test(v[a]))a++;while(z<v.length&&v[z]!=='\n'&&!stop(z))z++;while(z<v.length&&stop(z))z++;return z>a?[a,z]:null}
   /* 문턱: 다음 단어의 절반을 넘어야 붙고, 줄일 땐 조금 더 돌아가야 떨어짐 (diary.js snapSel) */
   function snapSel(v,anchor,sel,w,x,y,rect){var fwd=w[0]>=anchor[1],back=w[1]<=anchor[0];if(!fwd&&!back)return [Math.min(anchor[0],w[0]),Math.max(anchor[1],w[1])];
@@ -1435,7 +1442,7 @@ var TS={range:null,text:'',blk:null};
       if(!calm())el.animate([{transform:'scaleX(.2)',opacity:0},{transform:'none',opacity:1}],{duration:160,easing:'cubic-bezier(.2,.8,.3,1)'})});
     while(m.children.length>ls.length)m.lastChild.remove();
     requestAnimationFrame(function(){m.classList.add('live')});
-    TS.range=r;TS.blk=b;TS.text=r.toString().replace(/\s+/g,' ').trim();document.dispatchEvent(new CustomEvent('textpick',{detail:{text:TS.text,block:b}}))}
+    TS.range=r;TS.blk=b;TS.text=cur.F.v.slice(cur.sel[0],cur.sel[1]).replace(/\s+/g,' ').trim();document.dispatchEvent(new CustomEvent('textpick',{detail:{text:TS.text,block:b}}))}
   function fadeMarks(){var m=cur.marks;cur.marks=null;if(!m)return;if(calm()||!m.children.length){m.remove();return}m.animate([{opacity:1},{opacity:0}],{duration:180,easing:'ease-out',fill:'forwards'});setTimeout(function(){m.remove()},200)}
   function fadeBar(){if(!bar)return;var old=bar;bar=null;old.removeAttribute('id');old.style.pointerEvents='none';if(calm()){old.remove();return}old.className='tsbye';
     old.animate([{opacity:1,transform:'none'},{opacity:0,transform:'translateY(8px) scale(.9)'}],{duration:150,easing:'ease-in',fill:'forwards'});setTimeout(function(){old.remove()},170)}
@@ -1497,7 +1504,7 @@ function scNow(){return SC.off==null?null:scClock()+SC.off}
 function scResetTrack(){SC.caps={};SC.cur=null;SC.seekTo=null;SC.clk=0;SC.clkW=Date.now();SC.off=null;SC.step=0;SC.pend=null;scSelClear(true)}
 function scSeek(t,id){var n=scNow();if(n==null||!SC.w)return false;var d=t-n;SC.seekTo={t:t,id:id,at:Date.now(),fixed:false};if(Math.abs(d)<0.05)d=d<0?-0.05:0.05;SC.w.move(d);SC.off+=d;if(!SC.playing)SC.w.play();return true}
 function scCaption(e){
-  var id=+e.id,t=+e.current_time,txt=e.caption||'';try{txt=decodeURIComponent(txt)}catch(x){}
+  var id=+e.id,t=+e.current_time,txt=e.caption||'';try{txt=/%u[0-9a-f]{4}/i.test(txt)?unescape(txt):decodeURIComponent(txt)}catch(x){try{txt=unescape(txt)}catch(y){}}
   var c=SC.caps[id]||(SC.caps[id]={});c.text=txt;c.clk=scClock();
   var sk=SC.seekTo&&Date.now()-SC.seekTo.at<5000?SC.seekTo:null;
   if(t>=0){
@@ -1538,13 +1545,12 @@ function openScene(text){
     '<span class="nav"><button class="small ghost" id="scPrev" aria-label="이전 영상">‹</button><span class="n" id="scN"></span><button class="small ghost" id="scNext" aria-label="다음 영상">›</button></span>'+
     '<button class="small ghost" id="scYt" title="유튜브 앱에서 이 영상 보기">유튜브로</button><button class="small ghost" id="scX" aria-label="닫기">✕</button></div>'+
     '<div id="scBox"><div class="msg">장면 찾는 중…</div></div>'+
-    '<div class="ctl"><button class="small" id="scPS">‹ 앞 문장</button><button class="small" id="scRe" title="이 문장 다시">⟲</button><button class="small primary" id="scPlay">❚❚</button><button class="small" id="scNS">뒤 문장 ›</button><button class="small" id="scSlow">0.75×</button></div>';
+    '<div class="ctl"><button class="small" id="scRe" title="이 문장 처음부터" aria-label="이 문장 처음부터">⟲</button><button class="small primary" id="scPlay">❚❚</button><span class="pair"><button class="small" id="scPS">‹ 앞 문장</button><button class="small" id="scNS">뒤 문장 ›</button></span></div>';
   document.body.appendChild(d);document.body.classList.add('scene-open');
   $('scX').onclick=closeScene;
   $('scPrev').onclick=function(){scSelClear();SC.w&&SC.w.previous()};
   $('scNext').onclick=function(){scSelClear();SC.w&&SC.w.next()};
   $('scPS').onclick=scPrevS;$('scNS').onclick=scNextS;$('scRe').onclick=scThisS;$('scPlay').onclick=scToggle;
-  $('scSlow').onclick=function(){if(!SC.w)return;var slow=this.classList.toggle('on');scFlush();SC.speed=slow?0.75:1;SC.w.setSpeed(SC.speed)};
   $('scYt').onclick=function(){if(SC.video)location.href='https://www.youtube.com/watch?v='+encodeURIComponent(SC.video)+(scNow()!=null?'&t='+Math.max(0,Math.floor(scNow())-1)+'s':'')};
   SC.want=q;SC.total=0;SC.track=0;SC.video='';SC.playing=false;SC.speed=1;scResetTrack();
   if(SC.ready)sceneFetch();else sceneLoadApi();
@@ -1560,7 +1566,7 @@ function sceneFetch(){
               onCaptionChange:scCaption,
               onPlayerStateChange:function(e){scFlush();SC.playing=(e.state===1);scPlayIcon()},
               onError:function(){sceneMsg('영상을 재생하지 못했어요. 위의 › 를 눌러 다음 영상으로 넘겨 보세요.')}}});
-    SC.w.fetch(q,'english');
+    SC.w.fetch(q,window.SC_LANG||'english');
   }catch(e){sceneMsg('영상 창을 열지 못했어요.')}
 }
 function closeScene(){SC.step=0;clearTimeout(SC.stepT);try{SC.w&&SC.w.close()}catch(e){}SC.w=null;SC.want=null;var d=document.getElementById('scene');if(d)d.remove();document.body.classList.remove('scene-open')}
