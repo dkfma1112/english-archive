@@ -112,6 +112,7 @@
   button.small{min-height:36px;padding:0 12px;font-size:.88rem}
   .judge{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:18px}
   .judge button{min-height:56px;font-weight:700}
+  .judge kbd{display:block;width:fit-content;margin:2px auto 0}
   .judge .sel{box-shadow:0 0 0 3px #00000022;font-weight:800}
   .j-wrong{background:var(--wrong-bg);color:var(--wrong);border-color:#efc6bb}
   .j-unsure{background:var(--unsure-bg);color:var(--unsure);border-color:#e8d79b}
@@ -1179,10 +1180,14 @@ function renderCard(){
     html+=actsRow(c,cardExtra(),true)+swapHtml(c)+memoHtml(c)+memoEditHtml(c)+exHtml(c);
   }
   if(!S.revealed){
-    html+='<div class="row one"><button id="btnHint" class="bulb" title="힌트 (H)" aria-label="힌트"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h1m8 -9v1m8 8h1m-15.4 -6.4l.7 .7m12.1 -.7l-.7 .7"/><path d="M9 16a5 5 0 1 1 6 0a3.5 3.5 0 0 0 -1 3a2 2 0 0 1 -4 0a3.5 3.5 0 0 0 -1 -3"/><path d="M9.7 17l4.6 0"/></svg></button><button id="btnShow" class="primary" style="flex:1.6">정답보기<kbd>Space</kbd></button><button id="btnQuick" class="j-ok">바로알아<kbd>3</kbd></button><button id="btnSkip" class="ghost">건너뛰기<kbd>S</kbd></button></div>';
+    html+='<div class="row one"><button id="btnHint" class="bulb" title="힌트 (H)" aria-label="힌트"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h1m8 -9v1m8 8h1m-15.4 -6.4l.7 .7m12.1 -.7l-.7 .7"/><path d="M9 16a5 5 0 1 1 6 0a3.5 3.5 0 0 0 -1 3a2 2 0 0 1 -4 0a3.5 3.5 0 0 0 -1 -3"/><path d="M9.7 17l4.6 0"/></svg></button><button id="btnShow" class="primary" style="flex:1">정답보기<kbd>Space</kbd></button></div>';
+    /* 정답 보기 전에도 판정: 알아!=바로 기록, 몰랐어·애매해=정답을 펴고 그 판정을 골라 둠(한 번 더 누르면 기록) */
+    html+='<div class="judge" style="margin-top:10px"><button class="j-wrong" data-pj="wrong">몰랐어<kbd>1</kbd></button><button class="j-unsure" data-pj="unsure">애매해<kbd>2</kbd></button><button id="btnQuick" class="j-ok">알아!<kbd>3</kbd></button></div>';
+    html+='<div class="row one" style="margin-top:10px"><button id="btnSkip" class="ghost">건너뛰기<kbd>S</kbd></button></div>';
     html+=actsRow(c,'',false)+(S.memoOpen===c.id?memoHtml(c):'')+memoEditHtml(c);
   }else{
-    html+='<div class="judge"><button class="j-wrong" data-j="wrong">몰랐어<kbd>1</kbd></button><button class="j-unsure" data-j="unsure">애매해<kbd>2</kbd></button><button class="j-ok" data-j="correct">알았어<kbd>3</kbd></button></div>';
+    html+='<div class="judge">'+[['wrong','j-wrong','몰랐어','1'],['unsure','j-unsure','애매해','2'],['correct','j-ok','알았어','3']].map(function(x){return '<button class="'+x[1]+(S.preJ===x[0]?' sel':'')+'" data-j="'+x[0]+'">'+x[2]+'<kbd>'+x[3]+'</kbd></button>'}).join('')+'</div>';
+    if(S.preJ)html+='<p class="sub center">고른 판정을 한 번 더 눌러 다음으로 넘어가요. 다른 버튼으로 바꿀 수도 있어요.</p>';
     if(S.hintUsed)html+='<p class="sub center">힌트를 썼어요. 알았어를 눌러도 일정은 애매해처럼 잡혀요.</p>';
   }
   html+=gptBox(c)+'</div>';
@@ -1193,9 +1198,10 @@ function renderCard(){
   if($('btnShow'))$('btnShow').onclick=reveal;
   if($('btnSkip'))$('btnSkip').onclick=skip;
   if($('btnQuick'))$('btnQuick').onclick=function(){judge('correct')};
+  [].forEach.call(document.querySelectorAll('[data-pj]'),function(b){b.onclick=function(){preJudge(b.dataset.pj)}});
   if($('spk'))$('spk').onclick=function(){speak(c.text)};
   if($('spk2'))$('spk2').onclick=function(){speak(c.example.en)};
-  [].forEach.call(document.querySelectorAll('.judge button'),function(b){b.onclick=function(){judge(b.dataset.j)}});
+  [].forEach.call(document.querySelectorAll('.judge button[data-j]'),function(b){b.onclick=function(){judge(b.dataset.j)}});
 }
 
 /* 카드 복습 중 단어 더하기·바꾸기 (12/20). 바꾸기: 예전 단어는 숨기고 고친 단어를 새 단어로 등록(복습 기록은 안 건드림) */
@@ -1219,6 +1225,7 @@ function bindCard(c){var M=$('main'),q=function(s){return M.querySelector(s)},a=
     }).catch(function(e){w.busy=false;toast(String(e&&e.message||'등록하지 못했어요'));if(S.view==='card'&&S.cur&&S.cur.id===c.id)renderCard()})}}
 
 function useHint(){if(S.revealed)return;S.hintUsed=true;renderCard()}
+function preJudge(j){if(S.revealed||!S.cur)return;S.preJ=j;reveal()}
 function reveal(){if(S.revealed)return;S.revealed=true;renderCard();speak(S.cur.text)}
 function skip(){if(S.revealed||!S.cur)return;S.queue.push(S.queue.shift());next()}
 
@@ -1285,6 +1292,7 @@ document.addEventListener('keydown',function(e){
     else if(k==='h'||k==='H')useHint();
     else if(k==='s'||k==='S')skip();
     else if(k==='3')judge('correct');
+    else if(k==='1')preJudge('wrong');else if(k==='2')preJudge('unsure');
   }else{
     if(k==='1')judge('wrong');else if(k==='2')judge('unsure');else if(k==='3')judge('correct');
     else if('qwer'.indexOf(k.toLowerCase())>=0&&k.length===1){var lv='qwer'.indexOf(k.toLowerCase());if(lv!==S.cur.difficulty){setDiff(S.cur,lv);toast('난이도 '+lv+' · '+LABELS[lv])}}
