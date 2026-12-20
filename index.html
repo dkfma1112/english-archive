@@ -186,7 +186,7 @@
   html.lk-open,body.lk-open{overflow:hidden;overscroll-behavior:none}
   .lk-wrap{position:fixed;inset:0;z-index:40}
   .lk-bg{position:absolute;inset:0;background:rgba(0,0,0,.35)}
-  .lk-panel{position:absolute;left:0;right:0;bottom:0;height:40vh;min-height:300px;max-width:720px;margin:0 auto;background:var(--bg);border-radius:18px 18px 0 0;box-shadow:0 -4px 24px rgba(0,0,0,.18);display:flex;flex-direction:column;transition:transform .18s}
+  .lk-panel{position:absolute;left:0;right:0;bottom:0;height:60vh;min-height:300px;max-width:720px;margin:0 auto;background:var(--bg);border-radius:18px 18px 0 0;box-shadow:0 -4px 24px rgba(0,0,0,.18);display:flex;flex-direction:column;transition:transform .18s}
   .lk-top{padding:8px 14px 2px 16px;touch-action:none}
   .lk-grab{width:40px;height:4px;border-radius:2px;background:var(--line);margin:0 auto 6px}
   .lk-head{display:flex;align-items:center;gap:8px}
@@ -1176,7 +1176,7 @@ function renderCard(){
     c.occurrences.filter(function(o){return o.context}).forEach(function(o){
       html+='<div class="ctx"><div class="src">원본 대사'+(o.source?' · '+esc(o.source):'')+'</div>'+esc(o.context)+'</div>';
     });
-    html+=actsRow(c,'',true)+memoHtml(c)+memoEditHtml(c)+exHtml(c);
+    html+=actsRow(c,cardExtra(),true)+swapHtml(c)+memoHtml(c)+memoEditHtml(c)+exHtml(c);
   }
   if(!S.revealed){
     html+='<div class="row one"><button id="btnHint" class="bulb" title="힌트 (H)" aria-label="힌트"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h1m8 -9v1m8 8h1m-15.4 -6.4l.7 .7m12.1 -.7l-.7 .7"/><path d="M9 16a5 5 0 1 1 6 0a3.5 3.5 0 0 0 -1 3a2 2 0 0 1 -4 0a3.5 3.5 0 0 0 -1 -3"/><path d="M9.7 17l4.6 0"/></svg></button><button id="btnShow" class="primary" style="flex:1.6">정답보기<kbd>Space</kbd></button><button id="btnQuick" class="j-ok">바로알아<kbd>3</kbd></button><button id="btnSkip" class="ghost">건너뛰기<kbd>S</kbd></button></div>';
@@ -1188,6 +1188,7 @@ function renderCard(){
   html+=gptBox(c)+'</div>';
   $('main').innerHTML=html;
   bindGpt($('main'),c);bindDiff($('main'),c);bindMemo($('main'),c);bindExample($('main'),c);bindMore($('main'),c);
+  bindCard(c);
   if($('btnHint'))$('btnHint').onclick=useHint;
   if($('btnShow'))$('btnShow').onclick=reveal;
   if($('btnSkip'))$('btnSkip').onclick=skip;
@@ -1196,6 +1197,26 @@ function renderCard(){
   if($('spk2'))$('spk2').onclick=function(){speak(c.example.en)};
   [].forEach.call(document.querySelectorAll('.judge button'),function(b){b.onclick=function(){judge(b.dataset.j)}});
 }
+
+/* 카드 복습 중 단어 더하기·바꾸기 (12/20). 바꾸기: 예전 단어는 숨기고 고친 단어를 새 단어로 등록(복습 기록은 안 건드림) */
+function cardExtra(){return '<button class="small ghost" data-cadd>＋ 단어</button>'+(USE_SUPABASE?'<button class="small ghost" data-cswap>↪ 교체</button>':'')}
+function swapHtml(c){var w=S.swap;if(!w||w.id!==c.id)return '';var st='width:100%;box-sizing:border-box;font:inherit;font-size:16px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;margin-top:4px';
+  return '<div style="margin-top:10px"><div class="sub">지금 단어는 숨기고, 아래 내용을 새 단어로 등록해요.</div>'
+    +'<div style="margin:6px 0"><div class="sub">표현</div><input data-sx style="'+st+'" value="'+esc(w.x)+'" autocomplete="off"></div>'
+    +'<div style="margin:6px 0 10px"><div class="sub">뜻</div><input data-sm style="'+st+'" value="'+esc(w.m)+'" autocomplete="off"></div>'
+    +'<div class="row"><button class="small primary" data-ssave'+(w.busy?' disabled':'')+'>'+(w.busy?'등록 중…':'바꿔 등록')+'</button><button class="small ghost" data-scancel>취소</button></div></div>'}
+function bindCard(c){var M=$('main'),q=function(s){return M.querySelector(s)},a=q('[data-cadd]'),s=q('[data-cswap]'),x=q('[data-sx]'),m=q('[data-sm]');
+  if(a)a.onclick=function(){openAdd();window.scrollTo(0,0)};
+  if(s)s.onclick=function(){S.swap=S.swap&&S.swap.id===c.id?null:{id:c.id,x:String(c.text||'').replace(/\[[^\]]*\]/g,''),m:c.meaning||''};renderCard();var i=q('[data-sx]');if(i)i.focus()};
+  if(!x)return;x.oninput=function(){S.swap.x=x.value};m.oninput=function(){S.swap.m=m.value};
+  q('[data-scancel]').onclick=function(){S.swap=null;renderCard()};
+  q('[data-ssave]').onclick=function(){var w=S.swap,ex=x.value.trim(),mn=m.value.trim();if(!ex||!mn){toast('표현과 뜻을 모두 넣어 주세요');return}
+    w.busy=true;renderCard();
+    api('replaceExpression',c.id,{expression:ex,meaning_ko:mn}).then(function(r){
+      if(!r||!r.ok)throw new Error((r&&r.error)||'등록하지 못했어요');
+      if(S.swap===w)S.swap=null;var n=S.queue.length;S.queue=S.queue.filter(function(y){return y.id!==c.id});S.total=Math.max(S.done,S.total-(n-S.queue.length));
+      toast('“'+String(r.text).replace(/\[[^\]]*\]/g,'')+'”로 바꿔 등록했어요');if(S.view==='card'&&S.cur&&S.cur.id===c.id)next();
+    }).catch(function(e){w.busy=false;toast(String(e&&e.message||'등록하지 못했어요'));if(S.view==='card'&&S.cur&&S.cur.id===c.id)renderCard()})}}
 
 function useHint(){if(S.revealed)return;S.hintUsed=true;renderCard()}
 function reveal(){if(S.revealed)return;S.revealed=true;renderCard();speak(S.cur.text)}
@@ -1605,6 +1626,7 @@ document.head.insertAdjacentHTML('beforeend','<style>'
  +'#vdRec .rh{display:flex;align-items:center;gap:8px;margin-bottom:6px}#vdRec .rh b{flex:1}#vdRec .rl{overflow:auto;flex:1 1 auto;min-height:0}'
  +'.rrow{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--line)}.rrow:first-child{border-top:0}.rrow .tx{flex:1;min-width:0}.rrow .ex{font-size:.82rem;color:var(--muted);margin-top:2px}.rrow button{flex:none}'
  +'#vdWrap input{font:inherit;font-size:.95rem;min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:12px;background:#fff;color:var(--ink);box-sizing:border-box;-webkit-appearance:none;appearance:none}#vdTop button{flex:0 0 auto;width:auto;min-width:0;padding:0 12px}'
+ +'#vdWordT{display:none}body.vd-page #vdWordT{display:block;margin-left:auto;font-size:.82rem;color:var(--muted);text-decoration:line-through}body.vd-page #vdWordT.on{color:#fff;background:var(--brand);border-color:var(--brand);text-decoration:none}body.vd-noword #vdTr p.on span.now{color:var(--ink,#1d1d1d);background:none;box-shadow:none}'
  +'.rrow .ex{background:none;border:0;padding:0;border-radius:0}body.vd-on main{padding-bottom:0}'
  +'header #btnVd{width:auto;padding:0 12px;gap:6px;background:var(--brand);border-color:var(--brand);color:#fff;font-size:.95rem;font-weight:800;letter-spacing:-.03em;line-height:1;white-space:nowrap}header #btnVd svg{width:19px;height:19px;flex:none;display:block}header #btnVd span{display:block;line-height:1}'
  +'body.vd-page header{min-height:52px;padding-top:6px;padding-bottom:6px}body.vd-page header h1{flex:none}body.vd-page header .hdt{flex:1;margin-left:4px;font-weight:800;font-size:1.25rem;letter-spacing:-.03em;color:var(--brand);line-height:1;pointer-events:none;white-space:nowrap}'
@@ -1615,7 +1637,11 @@ document.head.insertAdjacentHTML('beforeend','<style>'
  +'.vsv .x{position:absolute;right:4px;top:4px;width:22px;height:22px;min-height:0;padding:0;border-radius:50%;background:rgba(0,0,0,.55);color:#fff;border:0;font-size:12px;line-height:22px}'
  +'</style>');
 function vdFmt(s){s=Math.round(s);var m=Math.floor(s/60),h=Math.floor(m/60);return (h?h+':'+String(m%60).padStart(2,'0'):m)+':'+String(s%60).padStart(2,'0')}
-function vdHeader(){S.cur=null;S.view='video';document.body.classList.add('vd-page');var h=document.querySelector('header');if(h&&!h.querySelector('.hdt'))$('home').insertAdjacentHTML('afterend','<span class="hdt">영상보기</span>');['btnUndo','btnList','btnHide'].forEach(function(i){var b=$(i);if(b)b.classList.add('hidden')});var bar=$('bar');if(bar)bar.style.width='0';}
+function vdHeader(){S.cur=null;S.view='video';document.body.classList.add('vd-page');var h=document.querySelector('header');if(h&&!h.querySelector('.hdt'))$('home').insertAdjacentHTML('afterend','<span class="hdt">영상보기</span>');vdWordBtn();['btnUndo','btnList','btnHide'].forEach(function(i){var b=$(i);if(b)b.classList.add('hidden')});var bar=$('bar');if(bar)bar.style.width='0';}
+/* 지금 말하는 단어의 초록 칸 켜고 끄기(문장 따라가기는 그대로) */
+function vdWordBtn(){var b=$('vdWordT'),off=localStorage.getItem('vd_word')==='off';document.body.classList.toggle('vd-noword',off);
+  if(!b){$('btnAdd').insertAdjacentHTML('beforebegin','<button id="vdWordT" class="small" type="button">단어 표시</button>');b=$('vdWordT');b.onclick=function(){localStorage.setItem('vd_word',document.body.classList.contains('vd-noword')?'on':'off');vdWordBtn()}}
+  b.classList.toggle('on',!off);b.setAttribute('aria-pressed',off?'false':'true')}
 function vdStop(){clearInterval(VD.tm);VD.tm=0;if(VD.p){try{vdHistPut({id:VD.id,pos:Math.floor(VD.p.getCurrentTime()),dur:Math.floor(VD.p.getDuration()||0)})}catch(e){}try{VD.p.destroy()}catch(e){}VD.p=null}var c=$('vdCtl');if(c)c.remove();var n=$('vdNow');if(n)n.remove();var r=$('vdRec');if(r)r.remove();document.body.classList.remove('vd-on')}
 /* 1) 고르기 */
 function vdOpen(){vdStop();vdHeader();vdPush(1);window.scrollTo(0,0);
@@ -1662,7 +1688,7 @@ function vdSavedDraw(){var C=$('vdSavedC'),B=$('vdSaved');if(!C||!B)return;var h
 function vdPlay(id,title,startAt){vdStop();vdHeader();vdPush(2);VD.id=id;VD.lastSave=0;vdHistPut({id:id,title:title||''});VD.capOff=0;VD.capN=0;VD.title=title||'';VD.sents=[];VD.cur=-1;VD.rec=null;VD.manual=0;window.scrollTo(0,0);document.body.classList.add('vd-on');
   $('main').innerHTML='<div id="vdWrap"><div id="vdBox"><div id="vdTop"><button id="vdBack" class="small ghost" aria-label="영상 목록으로">‹ 목록</button><b id="vdTitle">'+esc(VD.title)+'</b><button id="vdRecB" class="small tint">추천 단어</button></div>'
    +'<div class="fr"><div id="vdP"></div></div></div><div id="vdTr"><p class="sub" style="cursor:default">자막 가져오는 중…</p></div></div>';
-  document.body.insertAdjacentHTML('beforeend','<div id="vdCtl"><button class="small" id="vdRe" title="이 문장 처음부터" aria-label="이 문장 처음부터">⟲</button><button class="small primary" id="vdPlay" aria-label="재생/멈춤">▶</button><span class="pair"><button class="small" id="vdPS">‹ 앞 문장</button><button class="small" id="vdNS">뒤 문장 ›</button></span></div>');
+  document.body.insertAdjacentHTML('beforeend','<div id="vdCtl"><button class="small" id="vdRe" title="이 문장 처음부터" aria-label="이 문장 처음부터">⟲</button><span class="pair"><button class="small" id="vdPS">‹ 앞 문장</button><button class="small" id="vdNS">뒤 문장 ›</button></span><button class="small primary" id="vdPlay" aria-label="재생/멈춤">▶</button></div>');
   $('vdBack').onclick=function(){if(VD.depth===2)history.back();else vdOpen()};$('vdRecB').onclick=vdRecOpen;
   $('vdRe').onclick=function(){vdGo(Math.max(0,VD.cur))};$('vdPS').onclick=function(){vdGo(Math.max(0,VD.cur-1))};$('vdNS').onclick=function(){vdGo(Math.min(VD.sents.length-1,VD.cur+1))};
   $('vdPlay').onclick=function(){if(!VD.p||!VD.p.getPlayerState)return;VD.p.getPlayerState()===1?VD.p.pauseVideo():VD.p.playVideo()};
