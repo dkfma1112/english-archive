@@ -848,7 +848,7 @@ function lkRefresh(id){
 }
 function lkOpen(c){
   LK.cur=c;LK.cards=[];LK.sel=0;LK.focusId=null;LK.mode=c.ln>1?'view':'add';
-  $('lkW').classList.remove('hidden');$('lkP').style.transform='';document.documentElement.classList.add('lk-open');document.body.classList.add('lk-open');
+  $('lkW').classList.remove('hidden');$('lkP').style.transform='';$('lkP').style.height='';document.documentElement.classList.add('lk-open');document.body.classList.add('lk-open');
   if(!LK.push){try{history.pushState({lk:1},'')}catch(e){}LK.push=true}
   lkRender();
   if(c.ln>1)lkLoad();
@@ -973,14 +973,18 @@ $('lkBg').onclick=function(){lkClose()};
 window.addEventListener('popstate',function(){if(!$('lkW').classList.contains('hidden'))lkClose(true);else LK.push=false});
 (function(){
   var y0=0,dy=0,drag=false,inBody=false,startTop=0,P=$('lkP'),B=$('lkBody');
-  P.addEventListener('touchstart',function(e){y0=e.touches[0].clientY;dy=0;drag=false;inBody=B.contains(e.target);startTop=B.scrollTop},{passive:true});
+  /* 머리(손잡이·제목·단어 칩)를 잡으면 높이 조절: 기본 40% ~ 최대 60%. 기본보다 더 내리면 닫기 */
+  var onHead=false,size=false,h0=0,base=0,max=0;
+  P.addEventListener('touchstart',function(e){y0=e.touches[0].clientY;dy=0;drag=false;size=false;inBody=B.contains(e.target);startTop=B.scrollTop;
+    onHead=$('lkTop').contains(e.target)||$('lkChips').contains(e.target);h0=P.offsetHeight;base=Math.max(300,window.innerHeight*.4);max=Math.max(base,window.innerHeight*.6)},{passive:true});
   P.addEventListener('touchmove',function(e){
     var d=e.touches[0].clientY-y0;
+    if(onHead){if(!size&&Math.abs(d)<=6){e.preventDefault();return}size=true;P.style.transition='none';var want=h0-d;P.style.height=Math.min(max,Math.max(base,want))+'px';dy=Math.max(0,base-want);P.style.transform=dy?'translateY('+dy+'px)':'';e.preventDefault();return}
     if(drag){dy=Math.max(0,d);P.style.transform='translateY('+dy+'px)';e.preventDefault();return}
     if(d>6&&startTop<=0&&(!inBody||B.scrollTop<=0)){drag=true;P.style.transition='none';dy=Math.max(0,d);P.style.transform='translateY('+dy+'px)';e.preventDefault();return}
     if(!inBody)e.preventDefault();
   },{passive:false});
-  P.addEventListener('touchend',function(){if(!drag)return;drag=false;P.style.transition='';if(dy>90)lkClose();else P.style.transform=''});
+  P.addEventListener('touchend',function(){if(!drag&&!size)return;drag=false;size=false;P.style.transition='';if(dy>90)lkClose();else P.style.transform=''});
   $('lkBg').addEventListener('touchmove',function(e){e.preventDefault()},{passive:false});
 })();
 
