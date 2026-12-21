@@ -1634,7 +1634,7 @@ document.head.insertAdjacentHTML('beforeend','<style>'
  +'#vdRec .rh{display:flex;align-items:center;gap:8px;margin-bottom:6px}#vdRec .rh b{flex:1}#vdRec .rl{overflow:auto;flex:1 1 auto;min-height:0}'
  +'.rrow{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--line)}.rrow:first-child{border-top:0}.rrow .tx{flex:1;min-width:0}.rrow .ex{font-size:.82rem;color:var(--muted);margin-top:2px}.rrow button{flex:none}'
  +'#vdWrap input{font:inherit;font-size:.95rem;min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:12px;background:#fff;color:var(--ink);box-sizing:border-box;-webkit-appearance:none;appearance:none}#vdTop button{flex:0 0 auto;width:auto;min-width:0;padding:0 12px}'
- +'#vdMkT{display:none}body.vd-page #vdMkT{display:block;font-size:.82rem;color:var(--ink,#1d1d1d)}body.vd-page #vdMkT.on{color:#fff;background:var(--brand);border-color:var(--brand)}#vdTr.mkonly p:not(.mk){display:none}#vdTr p.mk{padding-right:30px}#vdTr p.mk::after{content:"★";position:absolute;right:10px;top:9px;color:#d9a300;font-size:1rem}#vdTr p{position:relative}\n'
+ +'#vdMkT{display:none}body.vd-page #vdMkT{display:block;font-size:.82rem;color:var(--ink,#1d1d1d)}body.vd-page #vdMkT.on{color:#fff;background:var(--brand);border-color:var(--brand)}#vdTr.mkonly p:not(.sel){display:none}#vdTr p.mk{padding-right:30px}#vdTr p.mk::after{content:"★";position:absolute;right:10px;top:9px;color:#d9a300;font-size:1rem}#vdTr p{position:relative}\n'
  +'#vdWordT{display:none}body.vd-page #vdWordT{display:block;margin-left:auto;font-size:.82rem;color:var(--muted);text-decoration:line-through}body.vd-page #vdWordT.on{color:#fff;background:var(--brand);border-color:var(--brand);text-decoration:none}body.vd-noword #vdTr p.on span.now{color:var(--ink,#1d1d1d);background:none;box-shadow:none}'
  +'#vdTr p.hd::before{content:"여기까지 들었어요 ›";display:block;font-size:.72rem;font-weight:700;color:var(--brand);margin-bottom:2px}#vdAdTag{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(92px + env(safe-area-inset-bottom));z-index:45;background:rgba(0,0,0,.72);color:#fff;font-size:.8rem;padding:7px 14px;border-radius:999px;pointer-events:none}'
  +'#vdRecL.hidem .m{visibility:hidden}#vdRecL.hidem .show .m{visibility:visible}#vdRecL.hidem .rrow{cursor:pointer}#vdRec .rh .small{flex:none}'
@@ -1653,7 +1653,7 @@ function vdHeader(){S.cur=null;S.view='video';document.body.classList.add('vd-pa
 function vdWordBtn(){var b=$('vdWordT'),off=localStorage.getItem('vd_word')==='off';document.body.classList.toggle('vd-noword',off);
   if(!b){$('btnAdd').insertAdjacentHTML('beforebegin','<button id="vdWordT" class="small" type="button">단어 표시</button>');b=$('vdWordT');b.onclick=function(){localStorage.setItem('vd_word',document.body.classList.contains('vd-noword')?'on':'off');vdWordBtn()}}
   b.classList.toggle('on',!off);b.setAttribute('aria-pressed',off?'false':'true');
-  if(!$('vdMkT')){b.insertAdjacentHTML('afterend','<button id="vdMkT" class="small" type="button" title="표시한 문장만 반복">★ 0</button>');$('vdMkT').onclick=function(){vdOnly(!VD.only)}}vdMkBtn()}
+  if(!$('vdMkT')){b.insertAdjacentHTML('afterend','<button id="vdMkT" class="small" type="button" title="표시한 문장만 반복">★ 0</button>');$('vdMkT').onclick=vdOnlyNext}vdMkBtn()}
 function vdStop(){clearInterval(VD.tm);VD.tm=0;var at=$('vdAdTag');if(at)at.remove();if(VD.p){try{if(VD.ad)throw 0;vdHistPut({id:VD.id,pos:Math.floor(VD.p.getCurrentTime()),dur:Math.floor(VD.p.getDuration()||0)})}catch(e){}try{VD.p.destroy()}catch(e){}VD.p=null}var c=$('vdCtl');if(c)c.remove();var n=$('vdNow');if(n)n.remove();var r=$('vdRec');if(r)r.remove();document.body.classList.remove('vd-on')}
 /* 1) 고르기 */
 function vdOpen(){vdStop();vdHeader();vdPush(1);window.scrollTo(0,0);
@@ -1697,7 +1697,7 @@ function vdSavedDraw(){var C=$('vdSavedC'),B=$('vdSaved');if(!C||!B)return;var h
     +'<button class="x" data-x="'+i+'" aria-label="목록에서 지우기">✕</button><b>'+esc(x.title||'영상')+'</b></div>'}).join('');
   [].forEach.call(B.querySelectorAll('.vsv'),function(el){el.onclick=function(e){var x=h[+el.dataset.i];if(e.target.closest('.x')){var nh=vdHist().filter(function(y){return y.id!==x.id});localStorage.setItem('vd_hist',JSON.stringify(nh));try{localStorage.removeItem('vd_tr_'+x.id)}catch(er){}vdSavedDraw();return}
     vdPlay(x.id,x.title,x.pos>5?x.pos-2:0)}})}
-function vdPlay(id,title,startAt){vdStop();vdHeader();vdPush(2);var hx=vdHist().filter(function(x){return x.id===id})[0];VD.heard=hx&&hx.pos>5?hx.pos:0;if(startAt==null&&VD.heard)startAt=VD.heard-2;VD.ad=false;VD.stopAt=0;VD.knownDur=0;VD.only=false;VD.mkc=null;VD.sents=[];vdMkBtn();VD.id=id;VD.lastSave=0;vdHistPut({id:id,title:title||''});VD.capOff=0;VD.capN=0;VD.title=title||'';VD.sents=[];VD.cur=-1;VD.rec=null;VD.manual=0;window.scrollTo(0,0);document.body.classList.add('vd-on');
+function vdPlay(id,title,startAt){vdStop();vdHeader();vdPush(2);var hx=vdHist().filter(function(x){return x.id===id})[0];VD.heard=hx&&hx.pos>5?hx.pos:0;if(startAt==null&&VD.heard)startAt=VD.heard-2;VD.ad=false;VD.stopAt=0;VD.knownDur=0;VD.only=0;VD.wsi=[];VD.mkc=null;VD.sents=[];vdMkBtn();VD.id=id;VD.lastSave=0;vdHistPut({id:id,title:title||''});VD.capOff=0;VD.capN=0;VD.title=title||'';VD.sents=[];VD.cur=-1;VD.rec=null;VD.manual=0;window.scrollTo(0,0);document.body.classList.add('vd-on');
   $('main').innerHTML='<div id="vdWrap"><div id="vdBox"><div id="vdTop"><button id="vdBack" class="small ghost" aria-label="영상 목록으로">‹ 목록</button><b id="vdTitle">'+esc(VD.title)+'</b><button id="vdSvB" class="small">담은 단어</button><button id="vdRecB" class="small tint">추천 단어</button></div>'
    +'<div class="fr"><div id="vdP"></div></div></div><div id="vdTr"><p class="sub" style="cursor:default">자막 가져오는 중…</p></div></div>';
   document.body.insertAdjacentHTML('beforeend','<div id="vdCtl"><button class="small" id="vdRe" title="이 문장 처음부터" aria-label="이 문장 처음부터">⟲</button><span class="pair"><button class="small" id="vdPS">‹ 앞 문장</button><button class="small" id="vdNS">뒤 문장 ›</button></span><button class="small primary" id="vdPlay" aria-label="재생/멈춤">▶</button></div>');
@@ -1727,12 +1727,16 @@ function vdCover(){if(VD.cov||!VD.p||!VD.p.getDuration||!VD.sents.length)return;
 function vdMkKey(x){return Math.round(x.t*100)/100}
 function vdMkGet(){try{return JSON.parse(localStorage.getItem('vd_mk_'+VD.id)||'[]')}catch(e){return []}}
 function vdMkIdx(){if(!VD.mkc){var a=vdMkGet();VD.mkc=VD.sents.map(function(x,i){return a.indexOf(vdMkKey(x))>=0?i:-1}).filter(function(i){return i>=0})}return VD.mkc}
-function vdMkBtn(){var b=$('vdMkT');if(!b)return;var n=VD.sents&&VD.sents.length?vdMkIdx().length:0;b.textContent='★ '+n;b.classList.toggle('on',!!VD.only);b.style.display=VD.sents&&VD.sents.length&&$('vdTr')?'':'none'}
+function vdMkBtn(){var b=$('vdMkT');if(!b)return;var ok=VD.sents&&VD.sents.length&&$('vdTr'),m=VD.only|0,n=ok?vdMkIdx().length:0;b.textContent=m===2?'단어문장 '+vdWIdx().length:m===3?'★+단어 '+vdSelIdx(3).length:'★ '+n;b.classList.toggle('on',!!m);b.style.display=ok?'':'none'}
+function vdWIdx(){return VD.wsi||[]}
+function vdSelIdx(m){m=m==null?VD.only|0:m;var a=[];if(m===1||m===3)a=a.concat(vdMkIdx());if(m===2||m===3)a=a.concat(vdWIdx());return a.filter(function(v,k){return a.indexOf(v)===k}).sort(function(x,y){return x-y})}
+function vdSelApply(){var T=$('vdTr');if(!T)return;var ix=VD.only?vdSelIdx():[];[].forEach.call(T.querySelectorAll('p[data-i]'),function(q){q.classList.toggle('sel',ix.indexOf(+q.dataset.i)>=0)})}
 function vdMkToggle(i){var x=VD.sents[i];if(!x)return;var k=vdMkKey(x),a=vdMkGet(),j=a.indexOf(k);if(j>=0)a.splice(j,1);else a.push(k);
   try{if(a.length)localStorage.setItem('vd_mk_'+VD.id,JSON.stringify(a));else localStorage.removeItem('vd_mk_'+VD.id)}catch(e){}
-  VD.mkc=null;var p=document.querySelector('#vdTr p[data-i="'+i+'"]');if(p)p.classList.toggle('mk',j<0);if(VD.only&&!vdMkIdx().length)vdOnly(false);vdMkBtn();toast(j<0?'★ 어려운 문장으로 표시했어요':'표시를 뺐어요')}
-function vdOnly(on){if(on&&!vdMkIdx().length)return toast('표시한 문장이 없어요. 글자를 눌러 고른 뒤 ★ 표시를 눌러 보세요');VD.only=!!on;var T=$('vdTr');if(T)T.classList.toggle('mkonly',VD.only);vdMkBtn();
-  if(VD.only){var ix=vdMkIdx(),c=Math.max(VD.cur,0),nx=ix.filter(function(i){return i>=c})[0];vdGo(nx!=null?nx:ix[0]);window.scrollTo(0,0)}toast(VD.only?'표시한 문장만 반복해서 들어요':'전체 보기')}
+  VD.mkc=null;var p=document.querySelector('#vdTr p[data-i="'+i+'"]');if(p)p.classList.toggle('mk',j<0);vdSelApply();if(VD.only&&!vdSelIdx().length)vdOnly(0);vdMkBtn();toast(j<0?'★ 어려운 문장으로 표시했어요':'표시를 뺐어요')}
+function vdOnly(m){m=m===true?1:+m||0;if(m&&!vdSelIdx(m).length)return toast(m===2?'이 영상에서 담은 단어 문장이 아직 없어요':'표시한 문장이 없어요. 글자를 눌러 고른 뒤 ★ 표시를 눌러 보세요');VD.only=m;var T=$('vdTr');if(T)T.classList.toggle('mkonly',!!m);vdSelApply();vdMkBtn();
+  if(m){var ix=vdSelIdx(),c=Math.max(VD.cur,0),nx=ix.filter(function(i){return i>=c})[0];vdGo(nx!=null?nx:ix[0]);window.scrollTo(0,0)}toast(['전체 보기','★ 표시한 문장만 반복해서 들어요','담은 단어가 들어간 문장만 반복해서 들어요','★ 표시 + 담은 단어 문장을 반복해서 들어요'][m])}
+function vdOnlyNext(){var seq=[1,2,3].filter(function(m){return vdSelIdx(m).length}),k=seq.indexOf(VD.only|0);if(!seq.length)return vdOnly(1);vdOnly(k<0?seq[0]:(k+1<seq.length?seq[k+1]:0))}
 /* 광고 중이면 자막·위치 저장을 멈춤: 광고 길이는 영상(마지막 자막 시각)보다 짧거나, 처음 본 영상 길이와 다름 */
 function vdAdCheck(){var ad=false;try{var d=VD.p.getDuration()||0,last=VD.sents.length?VD.sents[VD.sents.length-1].e:0;
   if(d>0){if(VD.knownDur)ad=Math.abs(d-VD.knownDur)>3;else if(last&&d<last-3)ad=true;else if(VD.sents.length||d>60)VD.knownDur=d}}catch(e){}
@@ -1741,7 +1745,7 @@ function vdTick(){if(VD.p&&VD.p.getDuration&&vdAdCheck())return;if(VD.stopAt&&VD
   vdCover();
   if(!VD.p||!VD.p.getCurrentTime||!VD.sents.length)return;var t=VD.p.getCurrentTime()+0.15,a=VD.sents,i=VD.cur;
   if(i<0||i>=a.length||t<a[i].t||(i+1<a.length&&t>=a[i+1].t)){i=0;for(var k=a.length-1;k>=0;k--){if(a[k].t<=t){i=k;break}}}
-  if(VD.only){var ix=vdMkIdx();if(ix.length&&(ix.indexOf(i)<0||t>=a[i].e-0.1)&&Date.now()-(VD.hop||0)>700){VD.hop=Date.now();var nx=ix.filter(function(k){return k>i})[0];vdGo(nx!=null?nx:ix[0]);return}}
+  if(VD.only){var ix=vdSelIdx();if(ix.length&&(ix.indexOf(i)<0||t>=a[i].e-0.1)&&Date.now()-(VD.hop||0)>700){VD.hop=Date.now();var nx=ix.filter(function(k){return k>i})[0];vdGo(nx!=null?nx:ix[0]);return}}
   if(i!==VD.cur)vdMark(i);vdWord(a[i],t)}
 /* 지금 말하는 구절(자막 한 줄)·단어 표시 — 단어 시간은 자막 줄 안에서 글자 수로 나눈 추정치 */
 function vdWord(s,t){if(!s||!s.w)return;var k=-1;for(var j=s.w.length-1;j>=0;j--){if(s.w[j].t<=t){k=j;break}}var p=document.querySelector('#vdTr p.on');if(!p)return;
@@ -1779,7 +1783,8 @@ function vdSentFind(text){var k=vdNormS(text);if(!k||!VD.sents||!VD.sents.length
   if(k.length>=12)for(i=0;i<VD.sents.length;i++){var n=vdNormS(VD.sents[i].s);if(n.indexOf(k)>=0||(n.length>=12&&k.indexOf(n)>=0))return i}return -1}
 function vdExSpk(t){var i=vdSentFind(t);return i<0?exSpk(t):' <button class="small ghost spk" data-vp="'+i+'" title="영상에서 듣기" aria-label="영상에서 듣기">'+ICO_SPK+'</button>'}
 document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-vp]');if(!b)return;e.stopPropagation();e.preventDefault();var i=+b.dataset.vp,x=VD.sents[i];if(!x||!VD.p||!VD.p.seekTo)return;vdGo(i);VD.stopAt=x.e+0.3},true);
-function vdSvCount(){var id=VD.id;api('vidSaved',id).then(function(r){var b=$('vdSvB');if(b&&VD.id===id&&r&&r.ok)b.textContent='담은 단어'+(r.cards.length?' '+r.cards.length:'')}).catch(function(){})}
+function vdWordSents(c){var o={};c.forEach(function(d){var i=d.example&&d.example.en?vdSentFind(d.example.en):-1;if(i>=0)o[i]=1;var k=vdNormS(d.text);if(k.length>=3)VD.sents.forEach(function(x,j){if(vdNormS(x.s).indexOf(k)>=0)o[j]=1})});return Object.keys(o).map(Number).sort(function(a,b){return a-b})}
+function vdSvCount(){var id=VD.id;api('vidSaved',id).then(function(r){var b=$('vdSvB');if(b&&VD.id===id&&r&&r.ok){b.textContent='담은 단어'+(r.cards.length?' '+r.cards.length:'');VD.wsi=vdWordSents(r.cards);vdSelApply();vdMkBtn()}}).catch(function(){})}
 function vdSvOpen(){var r=$('vdRec');if(r){var was=r.dataset.k==='sv';r.remove();if(was)return}
   document.body.insertAdjacentHTML('beforeend','<div id="vdRec" data-k="sv"><div class="rh"><b>이 영상에서 담은 단어</b><button class="small ghost" id="vdSvH" type="button">뜻 가리기</button><button class="small ghost" id="vdRecX" aria-label="닫기">✕</button></div><div class="rl" id="vdRecL"><p class="sub">불러오는 중…</p></div></div>');
   $('vdRecX').onclick=function(){var x=$('vdRec');if(x)x.remove()};var id=VD.id;
