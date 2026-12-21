@@ -1697,7 +1697,7 @@ function vdSavedDraw(){var C=$('vdSavedC'),B=$('vdSaved');if(!C||!B)return;var h
     +'<button class="x" data-x="'+i+'" aria-label="목록에서 지우기">✕</button><b>'+esc(x.title||'영상')+'</b></div>'}).join('');
   [].forEach.call(B.querySelectorAll('.vsv'),function(el){el.onclick=function(e){var x=h[+el.dataset.i];if(e.target.closest('.x')){var nh=vdHist().filter(function(y){return y.id!==x.id});localStorage.setItem('vd_hist',JSON.stringify(nh));try{localStorage.removeItem('vd_tr_'+x.id)}catch(er){}vdSavedDraw();return}
     vdPlay(x.id,x.title,x.pos>5?x.pos-2:0)}})}
-function vdPlay(id,title,startAt){vdStop();vdHeader();vdPush(2);var hx=vdHist().filter(function(x){return x.id===id})[0];VD.heard=hx&&hx.pos>5?hx.pos:0;if(startAt==null&&VD.heard)startAt=VD.heard-2;VD.ad=false;VD.knownDur=0;VD.only=false;VD.mkc=null;VD.sents=[];vdMkBtn();VD.id=id;VD.lastSave=0;vdHistPut({id:id,title:title||''});VD.capOff=0;VD.capN=0;VD.title=title||'';VD.sents=[];VD.cur=-1;VD.rec=null;VD.manual=0;window.scrollTo(0,0);document.body.classList.add('vd-on');
+function vdPlay(id,title,startAt){vdStop();vdHeader();vdPush(2);var hx=vdHist().filter(function(x){return x.id===id})[0];VD.heard=hx&&hx.pos>5?hx.pos:0;if(startAt==null&&VD.heard)startAt=VD.heard-2;VD.ad=false;VD.stopAt=0;VD.knownDur=0;VD.only=false;VD.mkc=null;VD.sents=[];vdMkBtn();VD.id=id;VD.lastSave=0;vdHistPut({id:id,title:title||''});VD.capOff=0;VD.capN=0;VD.title=title||'';VD.sents=[];VD.cur=-1;VD.rec=null;VD.manual=0;window.scrollTo(0,0);document.body.classList.add('vd-on');
   $('main').innerHTML='<div id="vdWrap"><div id="vdBox"><div id="vdTop"><button id="vdBack" class="small ghost" aria-label="영상 목록으로">‹ 목록</button><b id="vdTitle">'+esc(VD.title)+'</b><button id="vdSvB" class="small">담은 단어</button><button id="vdRecB" class="small tint">추천 단어</button></div>'
    +'<div class="fr"><div id="vdP"></div></div></div><div id="vdTr"><p class="sub" style="cursor:default">자막 가져오는 중…</p></div></div>';
   document.body.insertAdjacentHTML('beforeend','<div id="vdCtl"><button class="small" id="vdRe" title="이 문장 처음부터" aria-label="이 문장 처음부터">⟲</button><span class="pair"><button class="small" id="vdPS">‹ 앞 문장</button><button class="small" id="vdNS">뒤 문장 ›</button></span><button class="small primary" id="vdPlay" aria-label="재생/멈춤">▶</button></div>');
@@ -1719,7 +1719,7 @@ function vdShow(v){VD.title=v.title||VD.title;vdHistPut({id:VD.id,title:VD.title
   vdSvCount();vdMkIdx().forEach(function(i){var q=T.querySelector('p[data-i="'+i+'"]');if(q)q.classList.add('mk')});vdMkBtn();
   if(VD.heard>5){var hi=-1;VD.sents.forEach(function(x,i){if(x.t<=VD.heard+0.2)hi=i});var hp=hi>=0&&T.querySelector('p[data-i="'+hi+'"]');if(hp){hp.classList.add('hd');setTimeout(function(){if(S.view==='video'&&$('vdBox')&&!VD.manual)vdFollow(hp)},400)}}
   VD.cur=-1;vdTick()}
-function vdGo(i){var x=VD.sents[i];if(!x||!VD.p||!VD.p.seekTo)return;VD.p.seekTo(Math.max(0,x.t-0.05),true);if(VD.p.getPlayerState&&VD.p.getPlayerState()!==1)VD.p.playVideo();VD.manual=0;vdMark(i)}
+function vdGo(i){var x=VD.sents[i];if(!x||!VD.p||!VD.p.seekTo)return;VD.stopAt=0;VD.p.seekTo(Math.max(0,x.t-0.05),true);if(VD.p.getPlayerState&&VD.p.getPlayerState()!==1)VD.p.playVideo();VD.manual=0;vdMark(i)}
 /* 올린 사람이 자막을 일부만 넣은 영상(안내문만 등) 알려주기 */
 function vdCover(){if(VD.cov||!VD.p||!VD.p.getDuration||!VD.sents.length)return;var T=$('vdTr'),d=VD.p.getDuration()||0;if(!T||d<=0)return;VD.cov=1;var e=VD.sents[VD.sents.length-1].e;if(e>=d*0.6||d-e<45)return;
   T.insertAdjacentHTML('beforeend','<div id="vdPart" class="card" style="margin:10px 0"><b>자막이 여기까지만 있어요</b><div class="sub" style="margin:4px 0 10px">영상은 '+vdFmt(d)+'인데 자막은 '+vdFmt(e)+'까지만 들어 있는 영상이에요.</div><button id="vdOther" class="small tint">다른 영상 고르기</button></div>');$('vdOther').onclick=function(ev){ev.stopPropagation();$('vdBack').onclick()}}
@@ -1737,7 +1737,7 @@ function vdOnly(on){if(on&&!vdMkIdx().length)return toast('표시한 문장이 �
 function vdAdCheck(){var ad=false;try{var d=VD.p.getDuration()||0,last=VD.sents.length?VD.sents[VD.sents.length-1].e:0;
   if(d>0){if(VD.knownDur)ad=Math.abs(d-VD.knownDur)>3;else if(last&&d<last-3)ad=true;else if(VD.sents.length||d>60)VD.knownDur=d}}catch(e){}
   if(ad!==VD.ad){VD.ad=ad;var t=$('vdAdTag');if(ad&&!t)document.body.insertAdjacentHTML('beforeend','<div id="vdAdTag">광고 중 · 끝나면 자막이 이어져요</div>');if(!ad&&t)t.remove()}return ad}
-function vdTick(){if(VD.p&&VD.p.getDuration&&vdAdCheck())return;if(VD.p&&VD.p.getCurrentTime&&Date.now()-(VD.lastSave||0)>5000){VD.lastSave=Date.now();try{vdHistPut({id:VD.id,pos:Math.floor(VD.p.getCurrentTime()),dur:Math.floor(VD.p.getDuration()||0)})}catch(e){}}
+function vdTick(){if(VD.p&&VD.p.getDuration&&vdAdCheck())return;if(VD.stopAt&&VD.p&&VD.p.getCurrentTime&&VD.p.getCurrentTime()>=VD.stopAt){VD.stopAt=0;try{VD.p.pauseVideo()}catch(e){}}if(VD.p&&VD.p.getCurrentTime&&Date.now()-(VD.lastSave||0)>5000){VD.lastSave=Date.now();try{vdHistPut({id:VD.id,pos:Math.floor(VD.p.getCurrentTime()),dur:Math.floor(VD.p.getDuration()||0)})}catch(e){}}
   vdCover();
   if(!VD.p||!VD.p.getCurrentTime||!VD.sents.length)return;var t=VD.p.getCurrentTime()+0.15,a=VD.sents,i=VD.cur;
   if(i<0||i>=a.length||t<a[i].t||(i+1<a.length&&t>=a[i+1].t)){i=0;for(var k=a.length-1;k>=0;k--){if(a[k].t<=t){i=k;break}}}
@@ -1773,6 +1773,12 @@ window.tsMore=function(bar,blk){if(!blk||!blk.closest||!blk.closest('#vdTr'))ret
   bar.appendChild(b);
   if(p){var st=document.createElement('button');st.type='button';st.textContent=p.classList.contains('mk')?'★ 해제':'★ 표시';st.onpointerdown=function(e){e.preventDefault()};st.onclick=function(){tsClear();vdMkToggle(+p.dataset.i)};bar.appendChild(st)}};
 /* 이 영상에서 담은 단어만 모아 보기(뜻 가리기로 한 번 외워 보기). 단어장에는 출처가 영상 제목으로 남아 있어 나중에도 볼 수 있음 */
+/* 영상보기 안에서만: 예문이 이 영상 대본의 문장이면 스피커 = 영상 원음(그 문장 시각으로 가서 그 문장만 재생), 아니면 기계 음성 */
+function vdNormS(t){return String(t||'').replace(/\[[^\]]*\]/g,'').replace(/[^\p{L}\p{N}]/gu,'').toLowerCase()}
+function vdSentFind(text){var k=vdNormS(text);if(!k||!VD.sents||!VD.sents.length)return -1;var i;for(i=0;i<VD.sents.length;i++)if(vdNormS(VD.sents[i].s)===k)return i;
+  if(k.length>=12)for(i=0;i<VD.sents.length;i++){var n=vdNormS(VD.sents[i].s);if(n.indexOf(k)>=0||(n.length>=12&&k.indexOf(n)>=0))return i}return -1}
+function vdExSpk(t){var i=vdSentFind(t);return i<0?exSpk(t):' <button class="small ghost spk" data-vp="'+i+'" title="영상에서 듣기" aria-label="영상에서 듣기">'+ICO_SPK+'</button>'}
+document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-vp]');if(!b)return;e.stopPropagation();e.preventDefault();var i=+b.dataset.vp,x=VD.sents[i];if(!x||!VD.p||!VD.p.seekTo)return;vdGo(i);VD.stopAt=x.e+0.3},true);
 function vdSvCount(){var id=VD.id;api('vidSaved',id).then(function(r){var b=$('vdSvB');if(b&&VD.id===id&&r&&r.ok)b.textContent='담은 단어'+(r.cards.length?' '+r.cards.length:'')}).catch(function(){})}
 function vdSvOpen(){var r=$('vdRec');if(r){var was=r.dataset.k==='sv';r.remove();if(was)return}
   document.body.insertAdjacentHTML('beforeend','<div id="vdRec" data-k="sv"><div class="rh"><b>이 영상에서 담은 단어</b><button class="small ghost" id="vdSvH" type="button">뜻 가리기</button><button class="small ghost" id="vdRecX" aria-label="닫기">✕</button></div><div class="rl" id="vdRecL"><p class="sub">불러오는 중…</p></div></div>');
@@ -1780,7 +1786,7 @@ function vdSvOpen(){var r=$('vdRec');if(r){var was=r.dataset.k==='sv';r.remove()
   api('vidSaved',id).then(function(r){var L=$('vdRecL');if(!L||VD.id!==id)return;if(!r||!r.ok)throw new Error((r&&r.error)||'불러오지 못했어요');var c=r.cards;
     var b=$('vdSvB');if(b)b.textContent='담은 단어'+(c.length?' '+c.length:'');
     if(!c.length){L.innerHTML='<p class="sub">아직 이 영상에서 담은 단어가 없어요. 자막에서 글자를 골라 “단어장에 담기”를 눌러 보세요.</p>';return}
-    L.innerHTML=c.map(function(d){var ex=d.example;return '<div class="rrow"><div class="tx"><b>'+esc(d.text)+'</b>'+exSpk(d.text)+' <span class="sub m">'+esc(d.meaning)+'</span>'+(ex&&ex.en?'<div class="ex">'+esc(ex.en)+exSpk(ex.en)+(ex.ko?'<div class="m">'+esc(ex.ko)+'</div>':'')+'</div>':'')+'</div></div>'}).join('');
+    L.innerHTML=c.map(function(d){var ex=d.example;return '<div class="rrow"><div class="tx"><b>'+esc(d.text)+'</b>'+exSpk(d.text)+' <span class="sub m">'+esc(d.meaning)+'</span>'+(ex&&ex.en?'<div class="ex">'+esc(ex.en)+vdExSpk(ex.en)+(ex.ko?'<div class="m">'+esc(ex.ko)+'</div>':'')+'</div>':'')+'</div></div>'}).join('');
     $('vdSvH').onclick=function(){var h=L.classList.toggle('hidem');this.textContent=h?'뜻 보이기':'뜻 가리기';[].forEach.call(L.querySelectorAll('.show'),function(e){e.classList.remove('show')})};
     [].forEach.call(L.querySelectorAll('.rrow'),function(row){row.onclick=function(e){if(e.target.closest('button'))return;row.classList.toggle('show')}})
   }).catch(function(e){var L=$('vdRecL');if(L)L.innerHTML='<p class="sub">'+esc(e&&e.message||e)+'</p>'})}
@@ -1796,7 +1802,7 @@ function vdRecLoad(){if(VD.recBusy)return;var id=VD.id,got=[],seen={},k=0;VD.rec
   step()}
 function vdRecDraw(lim,done){var L=$('vdRecL');if(!L||!VD.rec)return;var it=VD.rec.items;
   if(!it.length){L.innerHTML='<p class="sub">'+(done?'건질 단어가 없어요':'고르는 중…')+'</p>';return}
-  L.innerHTML=it.slice(0,lim).map(function(d,i){return '<div class="rrow"><div class="tx"><b>'+esc(d.expression)+'</b>'+exSpk(d.expression)+' <span class="sub">'+esc(d.meaning_ko)+'</span>'+(d.example_en?'<div class="ex">'+esc(d.example_en)+exSpk(d.example_en)+'</div>':'')+'</div><button class="small" data-r="'+i+'">'+(d.saved?'✓ 담음':'+ 담기')+'</button></div>'}).join('')
+  L.innerHTML=it.slice(0,lim).map(function(d,i){return '<div class="rrow"><div class="tx"><b>'+esc(d.expression)+'</b>'+exSpk(d.expression)+' <span class="sub">'+esc(d.meaning_ko)+'</span>'+(d.example_en?'<div class="ex">'+esc(d.example_en)+vdExSpk(d.example_en)+'</div>':'')+'</div><button class="small" data-r="'+i+'">'+(d.saved?'✓ 담음':'+ 담기')+'</button></div>'}).join('')
    +(it.length>lim?'<div class="row one" style="margin-top:8px"><button class="tint" id="vdRecMore">더 보기 ('+(it.length-lim)+')</button></div>':'')+(VD.recBusy?'<p class="sub">더 찾는 중…</p>':'');
   [].forEach.call(L.querySelectorAll('[data-r]'),function(b){var d=it[+b.dataset.r];if(d.saved){b.disabled=true;b.classList.add('ghost')}b.onclick=function(){vdSave(d,b).then(function(r){if(r&&r.ok)d.saved=true})}});
   var m=$('vdRecMore');if(m)m.onclick=function(){vdRecDraw(lim+15,done)}}
