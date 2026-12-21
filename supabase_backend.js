@@ -484,6 +484,18 @@
         if (!ai.ok) return ai;
         return {...await capture([Array.isArray(ai.value) ? ai.value[0] : ai.value], {}, true), model: ai.model};
       },
+      // 한 영상에서 담은 단어들(영상 주소 youtu.be/<id> 가 들어간 출처에 연결된 단어, 숨긴 것 제외)
+      async vidSaved(videoId) {
+        const vid = text(videoId, 20);
+        if (!/^[\w-]{11}$/.test(vid)) return {ok: false, error: '영상 주소가 올바르지 않아요'};
+        const res = (await resources()).filter(r => String(r.canonical_url || '').includes('youtu.be/' + vid) || String(r.canonical_url || '').includes('v=' + vid));
+        if (!res.length) return {ok: true, cards: []};
+        const occ = await all(() => db.from('occurrences').select('expression_id,resource_id').in('resource_id', res.map(r => r.resource_id)), 'row_order');
+        const ids = [...new Set(occ.map(o => o.expression_id))];
+        if (!ids.length) return {ok: true, cards: []};
+        const alive = new Set((await all(() => db.from('expressions').select('expression_id').in('expression_id', ids).is('deleted_at', null), 'expression_id')).map(x => x.expression_id));
+        return {ok: true, cards: await cards(ids.filter(x => alive.has(x)))};
+      },
       ytSave: (selected, meta = {}) => capture(selected || [], meta),
       async linkSearch(query) {
         const q = norm(query);
