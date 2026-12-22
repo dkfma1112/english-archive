@@ -1617,6 +1617,18 @@ new MutationObserver(function(){if(!document.getElementById('scene'))return;var 
 var VD={len:localStorage.getItem('vd_len')||'m5',q:'',items:null,topic:'',id:null,title:'',sents:[],cur:-1,p:null,tm:0,manual:0,rec:null,recBusy:false,n:0,lang:'en'};
 /* 영상 서버가 답이 없을 때 '찾는 중…'에 멈추지 않게: 30초(자막·추천 75초) */
 function vidApi(name){var tm,call=api.apply(null,arguments);return Promise.race([call,new Promise(function(_,rej){tm=setTimeout(function(){rej(new Error('영상 서버 응답이 늦어요. 한 번 더 눌러 주세요'))},name==='vidTranscript'||name==='ytExtract'?75000:30000)})]).finally(function(){clearTimeout(tm)})}
+var VD_TCATS=[['all','전체'],['news','뉴스'],['talk','토크·예능'],['people','인플루언서'],['comedy','코미디'],['tech','과학·기술']];
+VD.tr=VD.tr||{};
+function vdViews(n){return n>=1e6?(n/1e6).toFixed(n>=1e7?0:1)+'M':n>=1e3?Math.round(n/1e3)+'K':String(n||0)}
+function vdTrend(cat){cat=cat||localStorage.getItem('vd_tc')||'all';localStorage.setItem('vd_tc',cat);var L=$('vdTrL');if(!L)return;
+  [].forEach.call(document.querySelectorAll('[data-tc]'),function(b){b.classList.toggle('on',b.dataset.tc===cat);b.onclick=function(){vdTrend(b.dataset.tc)}});
+  function draw(it){var L2=$('vdTrL');if(!L2||localStorage.getItem('vd_tc')!==cat)return;
+    if(!it.length){L2.innerHTML='<p class="sub">지금은 이 분류에 맞는 영상이 없어요. 다른 분류를 눌러 보세요.</p>';return}
+    L2.innerHTML=it.map(function(v,i){return '<div class="vitem" data-i="'+i+'"><img loading="lazy" alt="" src="'+esc(v.thumb)+'"><div style="min-width:0"><b>'+esc(v.title)+'</b><div class="sub">'+esc(v.channel)+' · '+vdFmt(v.sec)+' · 조회 '+vdViews(v.views)+'</div></div></div>'}).join('');
+    [].forEach.call(L2.querySelectorAll('.vitem'),function(el){el.onclick=function(){var v=it[+el.dataset.i];vdPlay(v.id,v.title)}})}
+  if(VD.tr[cat])return draw(VD.tr[cat]);L.innerHTML='<p class="sub">불러오는 중…</p>';
+  vidApi('vidTrend',cat,VD.lang).then(function(r){if(!r||!r.ok)throw new Error((r&&r.error)||'불러오지 못했어요');VD.tr[cat]=r.items;draw(r.items)})
+   .catch(function(e){var L2=$('vdTrL');if(L2&&localStorage.getItem('vd_tc')===cat)L2.innerHTML='<p class="sub">'+esc(e&&e.message||e)+'</p>'})}
 var VD_LENS=[['s','1–3분'],['m5','5분'],['m10','10분'],['l','20분+']];
 document.head.insertAdjacentHTML('beforeend','<style>'
  +'#vdWrap .vlen{display:flex;gap:6px;margin:10px 0}#vdWrap .vlen button{flex:1}#vdWrap .vlen button.on{background:var(--brand);color:#fff;border-color:var(--brand)}'
@@ -1660,6 +1672,7 @@ function vdOpen(){vdStop();vdHeader();vdPush(1);window.scrollTo(0,0);
   $('main').innerHTML='<div id="vdWrap"><div class="card" style="margin-top:4px"><div class="vlen seg" style="margin-top:0">'+VD_LENS.map(function(l){return '<button type="button" class="small'+(l[0]===VD.len?' on':'')+'" data-len="'+l[0]+'">'+l[1]+'</button>'}).join('')+'</div>'
    +'<div class="row"><input id="vdQ" type="search" placeholder="주제 (비우면 아무거나)" value="'+esc(VD.q)+'" style="flex:1;min-width:0"><button id="vdFind" class="primary" style="flex:0 0 auto">찾기</button></div>'
    +'<div class="row" style="margin-top:8px"><input id="vdUrl" type="url" placeholder="유튜브 링크로 바로 열기" style="flex:1;min-width:0"><button id="vdGo" class="small" style="flex:0 0 auto">열기</button></div><p id="vdQuota" class="sub" style="margin:10px 0 0;font-size:.78rem"></p></div>'
+   +'<div class="card" id="vdTrC" style="margin-top:14px"><div class="meaning" style="font-size:.95rem;margin-bottom:8px">🔥 요즘 인기 <span class="sub" style="font-size:.78rem">· 5–18분 · 유튜브 인기 급상승</span></div><div class="vlen seg" style="flex-wrap:wrap;margin:0 0 8px">'+VD_TCATS.map(function(c){return '<button type="button" class="small" style="flex:0 0 auto" data-tc="'+c[0]+'">'+c[1]+'</button>'}).join('')+'</div><div id="vdTrL"><p class="sub">불러오는 중…</p></div></div>'
    +'<div class="card" id="vdSavedC" style="margin-top:14px"><div class="meaning" style="font-size:.95rem;margin-bottom:8px">저장된 영상</div><div id="vdSaved" class="vsaved"></div></div>'
    +'<div class="card" style="margin-top:14px"><div id="vdList"><p class="sub">불러오는 중…</p></div><div class="row one" style="margin-top:10px"><button id="vdMore" class="tint">다른 영상</button></div></div></div>';
   [].forEach.call(document.querySelectorAll('[data-len]'),function(b){b.onclick=function(){VD.len=b.dataset.len;localStorage.setItem('vd_len',VD.len);
@@ -1667,7 +1680,7 @@ function vdOpen(){vdStop();vdHeader();vdPush(1);window.scrollTo(0,0);
   $('vdFind').onclick=function(){VD.q=$('vdQ').value.trim();vdFind()};$('vdQ').onkeydown=function(e){if(e.key==='Enter'){e.preventDefault();$('vdFind').click()}};
   $('vdMore').onclick=function(){vdFind()};
   $('vdGo').onclick=function(){var m=$('vdUrl').value.trim().match(/(?:youtu\.be\/|[?&]v=|embed\/|shorts\/|live\/)([\w-]{11})/)||$('vdUrl').value.trim().match(/^([\w-]{11})$/);if(!m)return toast('유튜브 링크가 아닌 것 같아요');vdPlay(m[1],'')};
-  vdQuota();vdSavedDraw();if(VD.items&&VD.items.len===VD.len&&VD.items.q===VD.q)vdDraw();else vdFind()}
+  vdQuota();vdSavedDraw();vdTrend();if(VD.items&&VD.items.len===VD.len&&VD.items.q===VD.q)vdDraw();else vdFind()}
 /* 한도: 자막(영상을 처음 열 때 1개) · 유튜브 검색(하루 약 99번, 같은 길이·주제는 6시간 동안 다시 안 셈) */
 function vdQuota(){vidApi('vidQuota').then(function(r){var q=$('vdQuota');if(!q||!r||!r.ok)return;var a=[];if(r.cap&&r.cap.max)a.push('자막 이번 달 <b>'+Math.max(0,r.cap.max-r.cap.used)+'</b>/'+r.cap.max+'개 남음');if(r.yt)a.push('검색 오늘 <b>'+Math.max(0,r.yt.max-r.yt.used)+'</b>번 남음');q.innerHTML=a.join(' · ')}).catch(function(){})}
 function vdFind(){var L=$('vdList');if(!L)return;L.innerHTML='<p class="sub">찾는 중…</p>';var want=VD.len+'|'+VD.q,all=[],seen={},topics=[],tries=0;
